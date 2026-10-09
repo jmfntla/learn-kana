@@ -1,0 +1,289 @@
+<title>Kana Style Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&family=Martian+Mono:wght@300;400;600&family=Roboto+Mono:wght@400;500&family=Nunito:wght@600;800;900&family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Klee+One:wght@400;600&family=Shippori+Mincho:wght@500;800&family=Noto+Sans+JP:wght@400;700&family=Lexend:wght@400;600&display=swap">
+<style>
+/* Layout: one column atlas. Each plate is a full-width specimen of the SAME kana drill screen, rendered in a different learning-tool idiom. */
+:root{
+  --bg:#f6f6f4; --fg:#111111; --muted:#6c6c68; --line:#dcdcd7; --plate:#ffffff;
+  --ui:"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono:"Martian Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b0b0c;--fg:#f2f2f0;--muted:#9a9a96;--line:#2a2a2c;--plate:#141415;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0b0c;--fg:#f2f2f0;--muted:#9a9a96;--line:#2a2a2c;--plate:#141415;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;line-height:1.5;padding-inline:16px;padding-block:40px 80px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:56px}
+header.top{display:grid;gap:10px}
+header.top h1{font-size:clamp(40px,8vw,88px);line-height:.92;letter-spacing:-.04em;font-weight:900;margin:0;text-wrap:balance}
+header.top h1 span{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.legend a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.legend a:hover{color:var(--fg)}
+section.plate{display:grid;gap:14px;scroll-margin-top:20px}
+.meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;border-top:1px solid var(--fg);padding-top:10px}
+.meta .no{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.meta h2{margin:0;font-size:22px;letter-spacing:-.02em;font-weight:700}
+.meta .ref{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.meta .chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;padding:3px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted)}
+.chip.pro{color:var(--fg);border-color:var(--fg)}
+.stage{border-radius:14px;overflow:hidden;min-height:340px;display:grid;position:relative}
+.stage > *{min-width:0}
+
+/* 01 Focus terminal (Monkeytype) */
+.s1{background:#323437;color:#646669;font-family:"Roboto Mono",monospace;place-items:center;padding:40px 20px}
+.s1 .bar{position:absolute;top:18px;left:24px;right:24px;display:flex;justify-content:space-between;font-size:13px}
+.s1 .bar b{color:#e2b714;font-weight:400}
+.s1 .stream{display:flex;gap:18px;align-items:baseline;font-family:"Noto Sans JP",sans-serif;font-size:clamp(28px,5vw,44px);flex-wrap:wrap;justify-content:center}
+.s1 .done{color:#d1d0c5}.s1 .bad{color:#ca4754}
+.s1 .cur{color:#d1d0c5;position:relative}
+.s1 .cur::after{content:"";position:absolute;left:-6px;top:10%;height:80%;width:2px;background:#e2b714;animation:blink 1s steps(1) infinite}
+.s1 .typed{margin-top:22px;font-size:15px;color:#e2b714;text-align:center}
+@keyframes blink{50%{opacity:0}}
+
+/* 02 Index card (Mochi) */
+.s2{background:#eceae6;place-items:center;padding:40px 20px;font-family:"Lexend",sans-serif}
+.s2 .card{background:#fff;color:#2b2b2b;width:min(440px,100%);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.05);padding:28px 28px 20px;display:grid;gap:18px}
+.s2 .crumbs{font-size:12px;color:#999}
+.s2 .q{font-family:"Noto Sans JP",sans-serif;font-size:72px;text-align:center;line-height:1}
+.s2 hr{border:0;border-top:1px dashed #ddd;margin:0}
+.s2 .a{text-align:center;color:#555}
+.s2 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.s2 .row span{font-size:12px;padding:6px 12px;border-radius:4px;background:#f3f3f1;color:#555}
+.s2 .row span:first-child{background:#ffe9e6;color:#b4473a}.s2 .row span:last-child{background:#e6f4ea;color:#2f7d4a}
+
+/* 03 Tactile blocks (Brilliant / Duolingo) */
+.s3{background:#fff;color:#1d1d1f;font-family:"Nunito",sans-serif;padding:28px 20px;align-content:start;gap:22px;justify-items:center}
+.s3 .prog{width:min(520px,100%);height:14px;border-radius:99px;background:#e5e5e5;overflow:hidden}
+.s3 .prog i{display:block;height:100%;width:62%;background:#1d1d1f;border-radius:99px}
+.s3 .q{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:84px;line-height:1}
+.s3 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(520px,100%)}
+.s3 .opts span{font-weight:800;font-size:20px;text-align:center;padding:14px;border:2px solid #e5e5e5;border-bottom-width:5px;border-radius:16px}
+.s3 .opts .sel{border-color:#1d1d1f;background:#f4f4f4}
+.s3 .go{width:min(520px,100%);text-align:center;font-weight:900;letter-spacing:.06em;background:#1d1d1f;color:#fff;padding:14px;border-radius:16px;box-shadow:0 5px 0 #000}
+
+/* 04 Category bands (WaniKani) */
+.s4{background:#f4f4f4;font-family:"Noto Sans JP",sans-serif;grid-template-rows:auto auto 1fr}
+.s4 .band{background:linear-gradient(#f0a 0%,#dd0093 100%);color:#fff;text-align:center;padding:36px 20px 30px;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.s4 .band .q{font-size:96px;line-height:1}
+.s4 .band.k{background:linear-gradient(#a0f,#9300dd)}
+.s4 .label{background:#d5d5d5;color:#555;text-align:center;font-size:14px;padding:8px;border-top:1px solid #fff}
+.s4 .in{margin:16px auto;width:min(520px,calc(100% - 32px));background:#fff;border:1px solid #ccc;font-size:22px;text-align:center;padding:10px;color:#999;align-self:start}
+
+/* 05 Dense utility (jpdb / Anki browser) */
+.s5{background:#fafafa;color:#222;font-family:"Roboto Mono",monospace;font-size:12.5px;padding:18px;overflow-x:auto;align-content:start}
+.s5 table{border-collapse:collapse;width:100%;min-width:560px}
+.s5 th,.s5 td{border-bottom:1px solid #e3e3e3;padding:6px 10px;text-align:left;white-space:nowrap}
+.s5 th{font-weight:500;color:#888;text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+.s5 td.k{font-family:"Noto Sans JP",sans-serif;font-size:18px}
+.s5 .n{text-align:right;font-variant-numeric:tabular-nums}
+.s5 .bar{display:inline-block;height:6px;background:#222;vertical-align:middle}
+.s5 .due{color:#c33}
+
+/* 06 Heatmap trainer (keybr) */
+.s6{background:#1b1d22;color:#c9ccd3;font-family:"Martian Mono",monospace;padding:22px;gap:18px;align-content:start}
+.s6 .metrics{display:flex;gap:28px;flex-wrap:wrap;font-size:11px;color:#7d828d}
+.s6 .metrics b{display:block;font-size:22px;color:#eef0f4;font-weight:400}
+.s6 .grid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;font-family:"Noto Sans JP",sans-serif}
+.s6 .grid span{aspect-ratio:1;max-width:100%;display:grid;place-items:center;border-radius:4px;font-size:clamp(11px,2.2vw,18px);color:#0e0f12}
+.s6 .lesson{font-size:28px;font-family:"Noto Sans JP",sans-serif;letter-spacing:.3em;color:#eef0f4;text-align:center}
+.s6 .lesson u{text-decoration:none;color:#5ad1a4;border-bottom:2px solid #5ad1a4}
+
+/* 07 Swiss poster (Kenya Hara / Muji) */
+.s7{background:#fff;color:#000;font-family:"Schibsted Grotesk",sans-serif;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto 1fr auto;padding:22px;column-gap:12px;
+  background-image:repeating-linear-gradient(90deg,transparent 0 calc((100% - 132px)/12),rgba(0,0,0,.05) calc((100% - 132px)/12) calc((100% - 132px)/12 + 12px))}
+.s7 .h{grid-column:1/-1;display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.s7 .q{grid-column:2/10;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(140px,26vw,280px);line-height:.8;align-self:center;letter-spacing:-.05em}
+.s7 .dot{grid-column:10/12;align-self:center;justify-self:start;width:clamp(28px,5vw,56px);aspect-ratio:1;border-radius:50%;background:#e1251b}
+.s7 .f{grid-column:1/-1;display:flex;gap:24px;align-items:end;justify-content:space-between;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.s7 .f strong{font-size:44px;letter-spacing:-.03em;text-transform:none;line-height:1}
+
+/* 08 Graphite sheen (Linear / Raycast tool UI) */
+.s8{background:radial-gradient(120% 90% at 50% -10%,#3a3a3e 0%,#121214 45%,#08080a 100%);color:#ededed;font-family:"Schibsted Grotesk",sans-serif;place-items:center;padding:40px 20px;gap:18px;align-content:center}
+.s8 .q{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:clamp(110px,18vw,170px);line-height:1;background:linear-gradient(180deg,#fff 30%,#77777c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s8 .ring{width:min(360px,100%);height:2px;background:linear-gradient(90deg,#fff 0 58%,rgba(255,255,255,.12) 58%);border-radius:2px}
+.s8 .in{width:min(360px,100%);display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:12px 14px;background:rgba(255,255,255,.03);font-family:"Martian Mono",monospace;font-size:14px}
+.s8 .in kbd{font-family:inherit;font-size:10px;color:#9a9a9f;border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:2px 6px}
+
+/* 09 Ink wash (sumi-e / textbook) */
+.s9{background:radial-gradient(60% 70% at 70% 40%,rgba(0,0,0,.10),transparent 70%),linear-gradient(180deg,#fbfaf7,#efede8);color:#151515;font-family:"Klee One",serif;place-items:center;padding:36px 20px;gap:10px;align-content:center}
+.s9 .box{width:min(220px,60vw);aspect-ratio:1;max-width:100%;display:grid;place-items:center;font-size:clamp(110px,22vw,160px);position:relative;border:1.5px solid #151515;line-height:1;
+  background:linear-gradient(#151515,#151515) center/1px 100% no-repeat,linear-gradient(90deg,#151515,#151515) center/100% 1px no-repeat;background-color:transparent}
+.s9 .box::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent,transparent);border:0}
+.s9 .box span{background:transparent;position:relative;opacity:.92}
+.s9 .r{font-size:22px;letter-spacing:.2em}
+.s9 .r small{font-size:13px;color:#777;letter-spacing:.05em}
+
+/* 10 Chosen direction */
+.s10{--k:#0a0a0a;background:#fafafa;color:#0a0a0a;font-family:"Schibsted Grotesk",sans-serif;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+.s10 .side{padding:22px;display:grid;grid-template-rows:auto 1fr auto;gap:16px;position:relative}
+.s10 .side.d{background:radial-gradient(110% 80% at 50% 0%,#2b2b2e 0%,#0b0b0c 55%,#000 100%);color:#f4f4f2}
+.s10 .tb{display:flex;justify-content:space-between;align-items:center;font-family:"Martian Mono",monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.s10 .tb i{font-style:normal;display:inline-flex;gap:3px}
+.s10 .tb i b{width:14px;height:3px;background:currentColor;opacity:.25;border-radius:2px}
+.s10 .tb i b.on{opacity:1}
+.s10 .ctr{display:grid;place-items:center;gap:8px}
+.s10 .q{font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(84px,13vw,150px);line-height:1;letter-spacing:-.04em}
+.s10 .side.d .q{background:linear-gradient(180deg,#fff 35%,#8a8a8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s10 .side.l .q{background:linear-gradient(180deg,#000 40%,#6b6b6b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.s10 .time{width:100%;height:2px;background:linear-gradient(90deg,currentColor 0 64%,transparent 64%);opacity:.9}
+.s10 .pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;font-family:"Martian Mono",monospace;font-size:12px}
+.s10 .pad span{border:1px solid rgba(0,0,0,.14);border-radius:8px;padding:10px 0;text-align:center;background:#fff}
+.s10 .side.d .pad span{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.s10 .pad span.on{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+.s10 .side.d .pad span.on{background:#f4f4f2;color:#000}
+.s10 .seal{position:absolute;right:22px;top:46px;width:10px;height:10px;border-radius:50%;background:#d6331f}
+@media (max-width:640px){.s10{grid-template-columns:minmax(0,1fr)}}
+
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.verdict div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--plate);display:grid;gap:4px}
+.verdict b{font-size:13px}
+.verdict span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.s1 .cur::after{animation:none}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <h1>Style atlas <span>か</span></h1>
+  <nav class="legend" aria-label="Plates">
+    <a href="#p1">01 Focus terminal</a><a href="#p2">02 Index card</a><a href="#p3">03 Tactile blocks</a><a href="#p4">04 Category bands</a><a href="#p5">05 Dense utility</a><a href="#p6">06 Heatmap trainer</a><a href="#p7">07 Swiss poster</a><a href="#p8">08 Graphite sheen</a><a href="#p9">09 Ink wash</a><a href="#p10">10 Chosen: Kuro</a>
+  </nav>
+</header>
+
+<section class="plate" id="p1">
+  <div class="meta"><span class="no">01</span><h2>Focus terminal</h2><span class="ref">after Monkeytype</span>
+    <div class="chips"><span class="chip pro">UI disappears</span><span class="chip pro">live caret</span><span class="chip">dark only</span></div></div>
+  <div class="stage s1">
+    <div class="bar"><span><b>14</b> / 46</span><span>wpm 38 &nbsp; acc 93%</span></div>
+    <div>
+      <div class="stream"><span class="done">さ</span><span class="done">く</span><span class="bad">ら</span><span class="cur">ね</span><span>こ</span><span>み</span><span>ち</span></div>
+      <div class="typed">n_</div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="p2">
+  <div class="meta"><span class="no">02</span><h2>Index card</h2><span class="ref">after Mochi, Anki</span>
+    <div class="chips"><span class="chip pro">calm</span><span class="chip pro">self-graded</span><span class="chip">slow loop</span></div></div>
+  <div class="stage s2">
+    <div class="card">
+      <div class="crumbs">Hiragana / K row</div>
+      <div class="q">き</div>
+      <hr>
+      <div class="a">ki</div>
+      <div class="row"><span>Again</span><span>Hard</span><span>Good</span><span>Easy</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="plate" id="p3">
+  <div class="meta"><span class="no">03</span><h2>Tactile blocks</h2><span class="ref">after Brilliant, Duolingo</span>
+    <div class="chips"><span class="chip pro">thumb-sized</span><span class="chip pro">pressable</span><span class="chip">toy-like</span></div></div>
+  <div class="stage s3">
+    <div class="prog"><i></i></div>
+    <div class="q">シ</div>
+    <div class="opts"><span>tsu</span><span class="sel">shi</span><span>so</span><span>n</span></div>
+    <div class="go">CHECK</div>
+  </div>
+</section>
+
+<section class="plate" id="p4">
+  <div class="meta"><span class="no">04</span><h2>Category bands</h2><span class="ref">after WaniKani</span>
+    <div class="chips"><span class="chip pro">type at a glance</span><span class="chip">loud color</span><span class="chip">dated bevels</span></div></div>
+  <div class="stage s4">
+    <div class="band"><div class="q">ぬ</div></div>
+    <div class="label">Hiragana <b>Reading</b></div>
+    <div class="in">ローマ字</div>
+  </div>
+</section>
+
+<section class="plate" id="p5">
+  <div class="meta"><span class="no">05</span><h2>Dense utility</h2><span class="ref">after jpdb, Anki browser</span>
+    <div class="chips"><span class="chip pro">honest data</span><span class="chip">no hierarchy</span><span class="chip">desktop-first</span></div></div>
+  <div class="stage s5">
+    <table>
+      <thead><tr><th>Kana</th><th>Romaji</th><th class="n">Seen</th><th class="n">Acc</th><th class="n">Avg ms</th><th>Strength</th><th>Next</th></tr></thead>
+      <tbody>
+        <tr><td class="k">ぬ</td><td>nu</td><td class="n">42</td><td class="n">71%</td><td class="n">2140</td><td><span class="bar" style="width:34px"></span></td><td class="due">due</td></tr>
+        <tr><td class="k">め</td><td>me</td><td class="n">38</td><td class="n">79%</td><td class="n">1810</td><td><span class="bar" style="width:46px"></span></td><td class="due">due</td></tr>
+        <tr><td class="k">ソ</td><td>so</td><td class="n">51</td><td class="n">84%</td><td class="n">1530</td><td><span class="bar" style="width:58px"></span></td><td>2h</td></tr>
+        <tr><td class="k">ツ</td><td>tsu</td><td class="n">49</td><td class="n">88%</td><td class="n">1390</td><td><span class="bar" style="width:66px"></span></td><td>6h</td></tr>
+        <tr><td class="k">あ</td><td>a</td><td class="n">77</td><td class="n">99%</td><td class="n">610</td><td><span class="bar" style="width:96px"></span></td><td>4d</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="plate" id="p6">
+  <div class="meta"><span class="no">06</span><h2>Heatmap trainer</h2><span class="ref">after keybr</span>
+    <div class="chips"><span class="chip pro">progress is visible</span><span class="chip pro">adaptive</span><span class="chip">color-coded</span></div></div>
+  <div class="stage s6">
+    <div class="metrics"><div><b>1.42s</b>avg</div><div><b>91%</b>accuracy</div><div><b>27/46</b>unlocked</div><div><b>ぬ</b>focus</div></div>
+    <div class="grid" id="heat"></div>
+    <div class="lesson">いぬ な<u>ぬ</u>の ぬの</div>
+  </div>
+</section>
+
+<section class="plate" id="p7">
+  <div class="meta"><span class="no">07</span><h2>Swiss poster</h2><span class="ref">after Kenya Hara, Muji, Japanese poster grid</span>
+    <div class="chips"><span class="chip pro">monochrome</span><span class="chip pro">huge glyph</span><span class="chip pro">grid</span></div></div>
+  <div class="stage s7">
+    <div class="h"><span>Katakana / 11</span><span>03.2s</span></div>
+    <div class="q">ヌ</div><div class="dot" aria-hidden="true"></div>
+    <div class="f"><span>Row N</span><strong>nu</strong></div>
+  </div>
+</section>
+
+<section class="plate" id="p8">
+  <div class="meta"><span class="no">08</span><h2>Graphite sheen</h2><span class="ref">after Linear, Raycast</span>
+    <div class="chips"><span class="chip pro">mono gradients</span><span class="chip pro">crisp</span><span class="chip">dark-leaning</span></div></div>
+  <div class="stage s8">
+    <div class="q">ろ</div>
+    <div class="ring"></div>
+    <div class="in"><span>ro</span><kbd>Enter</kbd></div>
+  </div>
+</section>
+
+<section class="plate" id="p9">
+  <div class="meta"><span class="no">09</span><h2>Ink wash</h2><span class="ref">after Japanese practice books (renshuu chou)</span>
+    <div class="chips"><span class="chip pro">handwritten forms</span><span class="chip">soft</span><span class="chip">low pace</span></div></div>
+  <div class="stage s9">
+    <div class="box"><span>ふ</span></div>
+    <div class="r">fu <small>/ hu</small></div>
+  </div>
+</section>
+
+<section class="plate" id="p10">
+  <div class="meta"><span class="no">10</span><h2>Chosen: Kuro</h2><span class="ref">07 grid + 08 sheen + 01 focus + 03 pad</span>
+    <div class="chips"><span class="chip pro">light</span><span class="chip pro">dark</span><span class="chip pro">tap pad</span><span class="chip pro">one red seal</span></div></div>
+  <div class="stage s10">
+    <div class="side l">
+      <div class="tb"><span>12 / 40</span><i><b class="on"></b><b class="on"></b><b class="on"></b><b></b><b></b></i></div>
+      <div class="ctr"><div class="q">ぬ</div><div class="time"></div></div>
+      <div class="pad"><span>&middot;</span><span>k</span><span>s</span><span>t</span><span class="on">n</span><span>h</span><span>m</span><span>y</span><span>r</span><span>w</span></div>
+    </div>
+    <div class="side d">
+      <div class="tb"><span>12 / 40</span><i><b class="on"></b><b class="on"></b><b class="on"></b><b></b><b></b></i></div>
+      <span class="seal" aria-hidden="true"></span>
+      <div class="ctr"><div class="q">ヌ</div><div class="time"></div></div>
+      <div class="pad"><span>a</span><span>i</span><span class="on">u</span><span>e</span><span>o</span><span>ya</span><span>yu</span><span>yo</span><span>&#8592;</span><span>?</span></div>
+    </div>
+  </div>
+  <div class="verdict">
+    <div><b>Taken from 07</b><span>poster-scale glyph, grid, one red dot</span></div>
+    <div><b>Taken from 08</b><span>graphite radial light, gradient text</span></div>
+    <div><b>Taken from 01</b><span>chrome fades during a run</span></div>
+    <div><b>Taken from 03 + 06</b><span>2-tap pad, mastery heatmap</span></div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+  var kana='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわを';
+  var g=document.getElementById('heat'); if(!g) return;
+  var cols=['#5ad1a4','#7fd9a7','#b5dc8f','#e3d36a','#f0a35a','#ec6a5e'];
+  var seed=7; function r(){seed=(seed*9301+49297)%233280;return seed/233280;}
+  for(var i=0;i<44;i++){var s=document.createElement('span');s.textContent=kana[i]||'';var v=kana[i]==='ぬ'?5:Math.floor(r()*r()*6);s.style.background=cols[v];g.appendChild(s);}
+})();
+</script>

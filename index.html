@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kuro</title>
+<meta name="description" content="Hiragana and katakana reading drills with a tap pad for phones.">
+<meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;900&family=Martian+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Shippori+Mincho:wght@600;800&family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 3.5l2 1.2 2.3-.3 1.1 2 2 1.2-.3 2.3 1.2 2.1-1.2 2.1.3 2.3-2 1.2-1.1 2-2.3-.3-2 1.2-2-1.2-2.3.3-1.1-2-2-1.2.3-2.3L3.5 12l1.2-2.1-.3-2.3 2-1.2 1.1-2 2.3.3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15 9a4 4 0 010 6M17.5 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h18" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-del" viewBox="0 0 24 24"><path d="M8 5h12v14H8l-6-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 9l6 6M17 9l-6 6" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-drill" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h8M12 8v8" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1" opacity=".55"/><rect x="17" y="3" width="4" height="5" rx="1" opacity=".25"/><rect x="3" y="10" width="5" height="5" rx="1" opacity=".55"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="17" y="10" width="4" height="5" rx="1" opacity=".55"/><rect x="3" y="17" width="5" height="4" rx="1" opacity=".25"/><rect x="10" y="17" width="5" height="4" rx="1" opacity=".55"/><rect x="17" y="17" width="4" height="4" rx="1"/></g></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M4 20V13M9.3 20V8M14.6 20v-5M20 20V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="top">
+    <a class="brand" href="#drill" aria-label="Kuro home"><span class="brand-k">黒</span><span class="brand-w">Kuro</span></a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#drill" data-tab="drill"><svg><use href="#i-drill"/></svg><span>Drill</span></a>
+      <a href="#chart" data-tab="chart"><svg><use href="#i-chart"/></svg><span>Chart</span></a>
+      <a href="#stats" data-tab="stats"><svg><use href="#i-stats"/></svg><span>Stats</span></a>
+      <button type="button" class="tab-settings" data-open="settings"><svg><use href="#i-gear"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="top-right">
+      <div class="today" id="today" title="Today's cards against your daily goal">
+        <svg viewBox="0 0 36 36" class="ring" aria-hidden="true"><circle cx="18" cy="18" r="15" class="ring-bg"/><circle cx="18" cy="18" r="15" class="ring-fg" id="ring-fg"/></svg>
+        <span class="today-n"><b id="streak-n">0</b><small>day</small></span>
+      </div>
+      <button type="button" class="icon-btn hide-sm" id="theme-btn" aria-label="Switch theme"><svg><use href="#i-half"/></svg></button>
+      <button type="button" class="icon-btn hide-sm" data-open="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <!-- DRILL SETUP -->
+  <main class="view" id="view-drill" data-view="drill">
+    <section class="picker" aria-label="Kana selection">
+      <div class="picker-head">
+        <div class="seg seg-script" role="tablist" aria-label="Script">
+          <button type="button" role="tab" data-script="h" class="on"><span class="jp">ひ</span>Hiragana<em id="cnt-h">0</em></button>
+          <button type="button" role="tab" data-script="k"><span class="jp">カ</span>Katakana<em id="cnt-k">0</em></button>
+        </div>
+        <div class="picker-actions">
+          <button type="button" class="link" id="sel-all">All</button>
+          <button type="button" class="link" id="sel-none">None</button>
+        </div>
+      </div>
+      <div class="groups" id="groups"></div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <aside class="launch" aria-label="Run setup">
+      <div class="launch-card">
+        <div class="pool-preview" id="pool-preview" aria-hidden="true"></div>
+        <div class="pool-count"><b id="pool-n">0</b><span>kana</span></div>
+
+        <div class="field">
+          <span class="lbl">Prompt</span>
+          <div class="seg" id="opt-mode">
+            <button type="button" data-v="recall"><span class="jp">あ</span>&rarr;a</button>
+            <button type="button" data-v="reverse">a&rarr;<span class="jp">あ</span></button>
+            <button type="button" data-v="words"><span class="jp">ねこ</span></button>
+          </div>
+        </div>
+        <div class="field" id="field-input">
+          <span class="lbl">Answer with</span>
+          <div class="seg" id="opt-input">
+            <button type="button" data-v="type">Keys</button>
+            <button type="button" data-v="pad">Pad</button>
+            <button type="button" data-v="choice">Pick</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Seconds</span>
+          <div class="seg seg-num" id="opt-timer">
+            <button type="button" data-v="0">&infin;</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Cards</span>
+          <div class="seg seg-num" id="opt-length">
+            <button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="0">&infin;</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Order</span>
+          <div class="seg" id="opt-order">
+            <button type="button" data-v="smart">Smart</button>
+            <button type="button" data-v="shuffle">Shuffle</button>
+            <button type="button" data-v="chart">Chart</button>
+          </div>
+        </div>
+
+        <button type="button" class="go" id="start"><span>Start</span><kbd>Enter</kbd></button>
+        <p class="msg" id="setup-msg" role="status"></p>
+        <div class="quick" id="quick"></div>
+      </div>
+    </aside>
+
+    <div class="dock" id="dock">
+      <span class="dock-n"><b id="dock-n">0</b> kana</span>
+      <button type="button" class="dock-opt" id="dock-opt" aria-label="Run options"></button>
+      <button type="button" class="go go-sm" id="start-dock">Start</button>
+    </div>
+  </main>
+
+  <!-- CHART -->
+  <main class="view" id="view-chart" data-view="chart" hidden>
+    <div class="chart-head">
+      <div class="seg seg-script" id="chart-script">
+        <button type="button" data-script="h" class="on"><span class="jp">ひ</span>Hiragana</button>
+        <button type="button" data-script="k"><span class="jp">カ</span>Katakana</button>
+      </div>
+      <div class="seg seg-font" id="chart-font" aria-label="Kana typeface">
+        <button type="button" data-v="gothic" class="f-gothic">あ</button>
+        <button type="button" data-v="mincho" class="f-mincho">あ</button>
+        <button type="button" data-v="textbook" class="f-textbook">あ</button>
+        <button type="button" data-v="round" class="f-round">あ</button>
+      </div>
+    </div>
+    <div class="chart" id="chart"></div>
+  </main>
+
+  <!-- STATS -->
+  <main class="view" id="view-stats" data-view="stats" hidden>
+    <div class="kpis" id="kpis"></div>
+    <section class="panel">
+      <h2>Activity</h2>
+      <div class="cal-wrap"><div class="cal" id="cal"></div></div>
+    </section>
+    <section class="panel">
+      <h2>Mastery</h2>
+      <div class="maps" id="maps"></div>
+    </section>
+    <div class="split">
+      <section class="panel">
+        <h2>Mix-ups</h2>
+        <div id="mixups" class="mixups"></div>
+      </section>
+      <section class="panel">
+        <h2>Slowest</h2>
+        <div id="slowest" class="slowest"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- RUN -->
+<div class="run" id="run" hidden>
+  <div class="run-top">
+    <button type="button" class="icon-btn" id="quit" aria-label="End run"><svg><use href="#i-x"/></svg></button>
+    <div class="run-progress"><div class="segs" id="segs"></div></div>
+    <div class="run-count"><b id="run-i">1</b><span id="run-of">/30</span></div>
+  </div>
+  <div class="timeline"><i id="time-bar"></i></div>
+
+  <div class="stage" id="stage">
+    <div class="glyph" id="glyph" aria-live="polite"></div>
+    <div class="answer" id="answer" aria-live="polite"></div>
+    <div class="gloss" id="gloss"></div>
+  </div>
+
+  <div class="input-zone" id="input-zone">
+    <form class="typebox" id="typebox" autocomplete="off">
+      <input id="type-in" type="text" inputmode="latin" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="romaji" aria-label="Your answer in romaji" enterkeyhint="go">
+      <button type="submit" class="kbd-btn" aria-label="Submit">&crarr;</button>
+    </form>
+    <div class="pad" id="pad">
+      <div class="pad-read" id="pad-read" aria-live="polite"></div>
+      <div class="pad-onsets" id="pad-onsets"></div>
+      <div class="pad-nuclei" id="pad-nuclei"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+  </div>
+  <div class="run-foot">
+    <span><kbd>Space</kbd> reveal</span><span><kbd>Esc</kbd> end</span><span id="foot-choice" hidden><kbd>1</kbd>-<kbd>4</kbd> pick</span>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="result" id="result" hidden>
+  <div class="result-inner">
+    <div class="res-big"><b id="res-acc">0</b><span>%</span></div>
+    <div class="res-row" id="res-row"></div>
+    <div class="strip" id="strip" aria-label="Each card in order"></div>
+    <div class="missed" id="missed"></div>
+    <div class="res-actions">
+      <button type="button" class="go" id="again"><span>Again</span><kbd>Enter</kbd></button>
+      <button type="button" class="ghost" id="drill-missed">Drill misses</button>
+      <button type="button" class="ghost" id="done">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET (kana detail + settings) -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <button type="button" class="icon-btn sheet-x" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

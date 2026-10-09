@@ -1,0 +1,17 @@
+# Kuro 黒
+
+Hiragana and katakana reading drills. Tap pad for phones, keys for desktop.
+
+```
+npm start      # serves on http://localhost:8080
+npm test       # unit tests, no dependencies
+```
+
+Static files, no build. Deploy the repo root to any static host.
+
+| | |
+| --- | --- |
+| Spec | [docs/SPEC.md](docs/SPEC.md) |
+| Plan | [docs/PLAN.md](docs/PLAN.md) |
+| Style research (open in a browser) | [docs/research/styles.html](docs/research/styles.html) |
+| Reference teardown | [docs/research/REFERENCE.md](docs/research/REFERENCE.md) |

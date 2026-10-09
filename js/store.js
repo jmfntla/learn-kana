@@ -1,0 +1,112 @@
+// Everything persists in one localStorage record. Reads and writes are
+// guarded: private windows and blocked storage fall back to memory.
+const KEY = 'kuro.v1';
+
+export const DEFAULT_SETTINGS = {
+  theme: 'system', // system | light | dark
+  font: 'gothic', // gothic | mincho | textbook | round
+  mode: 'recall', // recall | reverse | words
+  input: 'auto', // auto | type | pad | choice
+  order: 'smart', // smart | shuffle | chart
+  timer: 5, // seconds per card, 0 = untimed
+  length: 30, // cards per run, 0 = endless
+  goal: 100, // cards per day
+  speak: true,
+  haptics: true,
+  strict: false,
+  autoAdvance: 650, // ms after a correct answer
+  revealHold: 1400, // ms the answer stays up after a miss
+};
+
+const DEFAULT = () => ({
+  v: 1,
+  settings: { ...DEFAULT_SETTINGS },
+  selection: { h: ['a', 'k', 's', 't', 'n'], k: [] },
+  stats: {},
+  confusions: {},
+  days: {},
+  runs: [],
+});
+
+let memory = null;
+
+export function load() {
+  if (memory) return memory;
+  let data = DEFAULT();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      data = { ...data, ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) } };
+    }
+  } catch (e) {
+    // storage unavailable; run from memory
+  }
+  memory = data;
+  return memory;
+}
+
+let saveTimer = 0;
+export function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 120);
+}
+
+export function flush() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(memory));
+  } catch (e) {
+    // quota or blocked: keep running from memory
+  }
+}
+
+export function dayKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function logDay(correct, ms) {
+  const k = dayKey();
+  const d = memory.days[k] || { n: 0, right: 0, ms: 0 };
+  d.n += 1;
+  if (correct) {
+    d.right += 1;
+    d.ms += ms;
+  }
+  memory.days[k] = d;
+}
+
+export function streak(days = memory.days, today = new Date()) {
+  let count = 0;
+  const d = new Date(today);
+  // Today not practised yet does not break the streak.
+  if (!days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (days[dayKey(d)]) {
+    count += 1;
+    d.setDate(d.getDate() - 1);
+  }
+  return count;
+}
+
+export function exportJson() {
+  return JSON.stringify(memory, null, 1);
+}
+
+export function importJson(text) {
+  const parsed = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object' || !parsed.stats || !parsed.settings) {
+    throw new Error('That file is not a Kuro backup.');
+  }
+  memory = { ...DEFAULT(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } };
+  flush();
+  return memory;
+}
+
+export function resetProgress() {
+  const keep = memory.settings;
+  memory = { ...DEFAULT(), settings: keep };
+  flush();
+  return memory;
+}
