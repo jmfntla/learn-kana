@@ -126,9 +126,12 @@ export function wordsFor(pool) {
 // ---- Session ---------------------------------------------------------------
 
 export function createSession(cfg, { stats = {}, rng = Math.random, now = () => Date.now() } = {}) {
-  const { pool, mode = 'recall', order = 'smart', length = 30 } = cfg;
+  const { pool = [], mode = 'recall', order = 'smart', length = 30 } = cfg;
   const isWords = mode === 'words';
-  const deck = isWords ? wordsFor(pool).words.map(([kana, romaji, gloss]) => ({ id: `w:${kana}`, kana, romaji, gloss, word: true })) : pool;
+  // A prepared deck (spell words, a misses re-run) skips pool building.
+  const deck = cfg.deck ? [...cfg.deck]
+    : isWords ? wordsFor(pool).words.map(([kana, romaji, gloss]) => ({ id: `w:${kana}`, kana, romaji, gloss, word: true }))
+      : pool;
   if (!deck.length) throw new Error('empty pool');
 
   let cycle = [];

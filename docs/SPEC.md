@@ -43,6 +43,7 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Recall | kana | Keys, Pad, Pick |
 | Reverse | romaji | Pick (kana tiles) |
 | Words | kana word | Keys, Pad |
+| Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
 
 Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless), order (Smart, Shuffle, Chart).
 
@@ -68,6 +69,49 @@ Two taps per syllable, no phone keyboard.
 
 ### Pick
 Four options. Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.
+
+## 4b. Spell mode
+
+Write the word in kana. The tag says which script; native words take hiragana, loanwords katakana.
+
+| Setting | Options | Default |
+| --- | --- | --- |
+| Words | ひらがな only, カタカナ only, Mixed | Mixed |
+| Script tag | Shown, Hidden (Mixed only: decide from the word's origin) | Shown |
+| Prompt | Romaji, Meaning, Both | Romaji |
+| Extended sounds | Off, Mix in, Only (every loanword has one) | Mix in |
+| Deck | All words, My misses | All |
+| Answer with | Keys, Kana pad, Tiles | Keys on desktop, Kana pad on touch |
+
+Word bank: 244 words (112 native, 132 loanwords, 48 with extended sounds: ファ ティ ディ ウィ ウェ ウォ シェ ジェ チェ ヴァ ツァ デュ フュ...). Alternate spellings (バイオリン, ピザ, ボディ) also count.
+
+Prompt romaji follows each script: hiragana long vowels written out (`sensei` = せんせい), katakana long mark as a doubled vowel (`koohii` = コーヒー), `n'` before a vowel.
+
+**Keys** convert romaji live, like a Japanese keyboard: `-` = ー, doubled consonant = っ, `nn`/`n'` = ん, `x`/`l` prefix = small kana. In katakana `ti di tu du wo wi we` give the loanword sounds (ティ, ウォ...). Tab switches script when the tag is hidden. Correct answers submit themselves.
+
+**Kana pad**: 20 consonant keys plus `small`; vowel keys show the kana they will write for the chosen consonant and script. Extra keys: ー, っ, script switch (hidden tag), delete, OK.
+
+**Tiles**: the word's kana shuffled with decoys built from real slips: small/large (ッ/ツ), voiced/unvoiced (ハ/パ), ー vs a vowel, lookalikes (シ/ツ), the other script when the tag is hidden.
+
+**Marking**: kana against kana. A miss shows your answer with the wrong characters struck through, the key with the fixed spots underlined (tap to hear it), and the mistake type:
+
+| Type | Example |
+| --- | --- |
+| Wrong script | ぱん for パン |
+| Long vowel | コオヒイ for コーヒー, せんせー for せんせい |
+| Small kana | テイ for ティ, きつて for きって |
+| Dakuten | ハン for パン |
+| Lookalike | シャシ for シャツ |
+| Other | anything else |
+
+Results show the run's mistake types with a drill for each, plus **Save misses** into the "My misses" deck. Words answered right in a My-misses run leave the deck. Stats keep an all-time mistake-type bar.
+
+## 4c. Help
+
+* A `?` button in the header, the run screen and the results screen opens help for whatever is on screen, with every other topic one tap away. `?` on the keyboard does the same.
+* The first run of each mode and each input opens a short tutorial before the first card.
+* Help pauses the timer.
+* Each step is a small animated demo plus one line.
 
 ## 5. Scheduling
 
@@ -100,6 +144,10 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | Light / dark / auto theme | Settings |
 | Export / import / reset progress | Settings |
 | Installable PWA, works offline | Browser |
+| Spell mode: tag, prompt, extended sounds, deck, input all configurable | Drill |
+| Mistake typing on every Spell miss, drill per type | Run, Results, Stats |
+| My misses deck | Results, Drill |
+| Context help + first-run tutorials | Everywhere |
 
 ## 7. Screens
 

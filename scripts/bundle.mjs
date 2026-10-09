@@ -2,19 +2,21 @@
 // hosts that cannot serve ES modules from separate files.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-const ORDER = ['data', 'romaji', 'engine', 'store', 'speech', 'app'];
+const ORDER = ['data', 'romaji', 'engine', 'store', 'speech', 'spell-data', 'ime', 'mistakes', 'help', 'app'];
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+const id = name => name.replace(/-/g, '_');
 
 function convert(name, src) {
   const exports = [];
   let body = src
-    .replace(/^import \* as (\w+) from '\.\/(\w+)\.js';$/gm, (_, alias, mod) => `const ${alias} = __${mod};`)
-    .replace(/^import \{([^}]+)\} from '\.\/(\w+)\.js';$/gm, (_, names, mod) => `const {${names}} = __${mod};`)
+    .replace(/^import \* as (\w+) from '\.\/([\w-]+)\.js';$/gm, (_, alias, mod) => `const ${alias} = __${id(mod)};`)
+    .replace(/^import \{([^}]+)\} from '\.\/([\w-]+)\.js';$/gm, (_, names, mod) => `const {${names}} = __${id(mod)};`)
     .replace(/^export (async function|function|const|let) (\w+)/gm, (_, kind, id) => {
       exports.push(id);
       return `${kind} ${id}`;
     });
-  return `const __${name} = (() => {\n${body}\nreturn { ${exports.join(', ')} };\n})();\n`;
+  return `const __${id(name)} = (() => {\n${body}\nreturn { ${exports.join(', ')} };\n})();\n`;
 }
 
 const js = ORDER.map(n => convert(n, read(`js/${n}.js`))).join('\n');

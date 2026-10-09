@@ -19,7 +19,17 @@ Drill setup, run screen with three inputs, results, chart with detail sheet, sta
 ## Phase 3 - Ship (done)
 PWA manifest, service worker, icons, CI running the tests, private GitHub repo.
 
-## Phase 4 - Next
+## Phase 4 - Spell mode and help (done)
+| Step | Output |
+| --- | --- |
+| 244-word bank by origin, prompt romaji per script | `js/spell-data.js` |
+| Live romaji-to-kana conversion, script-aware | `js/ime.js` |
+| Answer alignment and mistake typing | `js/mistakes.js` |
+| Keys / kana pad / tiles inputs, results, stats bar, My misses | `js/app.js` |
+| Help topics and first-run tutorials | `js/help.js` |
+| Tests (38 total) | `tests/spell.test.js` |
+
+## Phase 5 - Next
 | Item | Why |
 | --- | --- |
 | Stroke-order playback (KanjiVG data, CC BY-SA) | Writing practice, not just reading |

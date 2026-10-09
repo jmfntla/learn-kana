@@ -3,6 +3,11 @@ import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } fr
 import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, wordsFor, MAX_BOX } from './engine.js';
 import * as store from './store.js';
 import { speak, primeVoices } from './speech.js';
+import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
+import { convert, settle, PAD_ONSETS, PAD_NUCLEI, padValid, toKatakana } from './ime.js';
+import { diagnose, TYPES } from './mistakes.js';
+import { TOPICS, TOPIC_ORDER, renderTopic } from './help.js';
+import { toHiragana } from './romaji.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -151,6 +156,7 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
 }));
 
 function effectiveInput() {
+  if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (S.mode === 'reverse') return 'choice';
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
   if (S.mode === 'words' && input === 'choice') input = coarse.matches ? 'pad' : 'type';
@@ -160,9 +166,11 @@ function effectiveInput() {
 function bindSeg(id, key, parse = v => v) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (b.disabled) return;
-    S[key] = parse(b.dataset.v);
+    if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
+    else S[key] = parse(b.dataset.v);
     store.save();
-    renderLaunch();
+    if (key === 'mode') renderDrill();
+    else renderLaunch();
   }));
 }
 bindSeg('opt-mode', 'mode');
@@ -203,8 +211,11 @@ function renderLaunch() {
   markSeg('opt-length', S.length);
   markSeg('opt-order', S.order);
   const input = effectiveInput();
-  markSeg('opt-input', input);
+  const spell = S.mode === 'spell';
+  markSeg('opt-input', input === 'tiles' ? 'choice' : input);
+  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' } : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
+    b.textContent = inLabels[b.dataset.v];
     b.disabled = (S.mode === 'reverse' && b.dataset.v !== 'choice') || (S.mode === 'words' && b.dataset.v === 'choice');
   });
   $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
@@ -215,22 +226,30 @@ function renderLaunch() {
     count = pool.length ? wordsFor(pool).words.length : 0;
     unit = 'words';
   }
+  const spellWords = spell ? currentSpellDeck() : [];
+  if (spell) {
+    count = spellWords.length;
+    unit = 'words';
+  }
   $('#pool-n').textContent = count;
   $('#dock-n').textContent = count;
   $('.pool-count span').textContent = unit;
   $('.dock-n').lastChild.textContent = ` ${unit}`;
 
   const prev = $('#pool-preview');
-  const sample = pool.length ? [...pool].sort(() => Math.random() - 0.5).slice(0, 3) : [];
+  const src = spell ? spellWords : pool;
+  const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell ? 1 : 3) : [];
+  prev.classList.toggle('wordy', spell);
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
-  const modeTag = { recall: 'あ→a', reverse: 'a→あ', words: 'ねこ' }[S.mode];
-  const inTag = { type: 'Keys', pad: 'Pad', choice: 'Pick' }[input];
+  const modeTag = { recall: 'あ→a', reverse: 'a→あ', words: 'ねこ', spell: 'a→カナ' }[S.mode];
+  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: 'Pick', tiles: 'Tiles' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
-  $('#start').disabled = !pool.length;
-  $('#start-dock').disabled = !pool.length;
+  $('#start').disabled = !count;
+  $('#start-dock').disabled = !count;
 
   const quick = $('#quick');
   quick.innerHTML = '';
+  if (spell) return;
   const weak = weakItems();
   if (weak.length >= 5) {
     const b = document.createElement('button');
@@ -250,9 +269,56 @@ function renderLaunch() {
 }
 
 function renderDrill() {
-  renderPicker();
+  const spell = S.mode === 'spell';
+  $('.picker').hidden = spell;
+  $('#spell-setup').hidden = !spell;
+  if (spell) renderSpellSetup();
+  else renderPicker();
   renderLaunch();
 }
+
+// ---- Spell setup -----------------------------------------------------------
+
+function currentSpellDeck() {
+  return spellDeck({ script: S.spellScript, ext: S.spellExt, source: S.spellSource, misses: data.spellMisses });
+}
+
+function renderSpellSetup() {
+  markSeg('sp-script', S.spellScript);
+  markSeg('sp-tag', S.spellTag);
+  markSeg('sp-prompt', S.spellPrompt);
+  markSeg('sp-ext', S.spellExt);
+  markSeg('sp-source', S.spellSource);
+  $$('#sp-tag button').forEach(b => { b.disabled = S.spellScript !== 'mix' && b.dataset.v === 'hidden'; });
+  $$('#sp-ext button').forEach(b => { b.disabled = S.spellScript === 'h'; });
+  $('#sp-miss-n').textContent = data.spellMisses.length;
+  $$('#sp-source button')[1].disabled = !data.spellMisses.length;
+  if (!data.spellMisses.length && S.spellSource === 'misses') S.spellSource = 'all';
+
+  const deck = currentSpellDeck();
+  const sample = [...deck].sort(() => Math.random() - 0.5).slice(0, 6);
+  const tagFor = w => (S.spellTag === 'hidden' && S.spellScript === 'mix' ? '?' : w.script === 'h' ? 'ひらがな' : 'カタカナ');
+  $('#sp-preview').innerHTML = sample.map(w => {
+    const prompt = S.spellPrompt === 'meaning' ? esc(w.gloss) : esc(w.romaji);
+    const sub = S.spellPrompt === 'both' ? `<small>${esc(w.gloss)}</small>` : '';
+    return `<div class="spc"><span class="spc-tag jp">${tagFor(w)}</span><span class="spc-p">${prompt}${sub}</span><span class="spc-a jp">${w.kana}</span></div>`;
+  }).join('') || '<p class="empty-note">No words match. Loosen a filter.</p>';
+}
+
+function bindSpellSeg(id, key) {
+  $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+    if (b.disabled) return;
+    S[key] = b.dataset.v;
+    if (key === 'spellScript' && b.dataset.v !== 'mix') S.spellTag = 'shown';
+    store.save();
+    renderDrill();
+  }));
+}
+bindSpellSeg('sp-script', 'spellScript');
+bindSpellSeg('sp-tag', 'spellTag');
+bindSpellSeg('sp-prompt', 'spellPrompt');
+bindSpellSeg('sp-ext', 'spellExt');
+bindSpellSeg('sp-source', 'spellSource');
 
 $('#start').addEventListener('click', () => startRun());
 $('#start-dock').addEventListener('click', () => startRun());
@@ -284,14 +350,27 @@ const run = {
 };
 
 function startRun(over = {}) {
+  const mode = over.mode || S.mode;
   const cfg = {
-    pool: over.pool || currentPool(),
-    mode: over.mode || S.mode,
-    order: over.order || (S.mode === 'words' && S.order === 'smart' ? 'shuffle' : S.order),
+    pool: over.pool || (mode === 'spell' ? [] : currentPool()),
+    mode,
+    order: over.order || (mode === 'words' && S.order === 'smart' ? 'shuffle' : S.order),
     length: over.length ?? S.length,
     timer: over.timer ?? S.timer,
-    deck: over.deck || null,
+    deck: over.deck || (mode === 'spell' ? currentSpellDeck() : null),
+    tag: over.tag || (S.spellScript === 'mix' ? S.spellTag : 'shown'),
+    prompt: over.prompt || S.spellPrompt,
+    fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
   };
+  const input = mode === 'reverse' ? 'choice' : (over.input || effectiveInput());
+  if (!over.skipTips) {
+    const topics = [mode, inputTopic(mode, input)].filter(t => !data.tips[t]);
+    if (topics.length) return showTutorial(topics, () => startRun({ ...over, skipTips: true }));
+  }
+  if (mode === 'spell' && !cfg.deck.length) {
+    toast('No words match those filters.');
+    return;
+  }
   if (!cfg.pool.length && !cfg.deck) {
     $('#setup-msg').textContent = 'Pick at least one row.';
     toast('Pick at least one row.');
@@ -304,25 +383,38 @@ function startRun(over = {}) {
     toast('No words fit that selection yet. Add more rows.');
     return;
   }
-  if (cfg.deck) session.deck.splice(0, session.deck.length, ...cfg.deck);
   $('#setup-msg').textContent = '';
   run.session = session;
   run.lastCfg = cfg;
   run.mode = cfg.mode;
   run.timer = cfg.timer;
-  run.input = cfg.mode === 'reverse' ? 'choice' : (over.input || effectiveInput());
-  run.layout = buildPadLayout(session);
+  run.input = input;
+  run.layout = mode === 'spell' ? null : buildPadLayout(session);
+  run.sp = { script: 'h', chunks: [], picked: [], tiles: [], onset: '', small: false, tag: cfg.tag, prompt: cfg.prompt };
   $('#result').hidden = true;
   $('#run').hidden = false;
   document.body.style.overflow = 'hidden';
+  const sp = mode === 'spell';
   $('#typebox').hidden = run.input !== 'type';
-  $('#pad').hidden = run.input !== 'pad';
+  $('#type-in').placeholder = sp ? 'type romaji, get kana' : 'romaji';
+  $('#pad').hidden = sp || run.input !== 'pad';
+  $('#kpad').hidden = !sp || run.input !== 'pad';
+  $('#tiles').hidden = !sp || run.input !== 'tiles';
   $('#choices').hidden = run.input !== 'choice';
   $('#foot-choice').hidden = run.input !== 'choice';
+  $('#sp-tag-run').hidden = !sp;
+  $('#sp-out').hidden = !sp;
+  $('#script-tog').hidden = !sp || cfg.tag !== 'hidden';
+  $('#run').classList.toggle('spelling', sp);
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
-  if (run.input === 'pad') renderPadKeys();
+  if (run.input === 'pad' && !sp) renderPadKeys();
   nextCard();
+}
+
+function inputTopic(mode, input) {
+  if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
+  return { type: 'keys', pad: 'pad', choice: 'pick' }[input] || 'keys';
 }
 
 function buildPadLayout(session) {
@@ -375,6 +467,8 @@ function nextCard() {
   $('#run-i').textContent = run.session.index;
   updateSegs();
 
+  if (run.mode === 'spell') return showSpellCard(card);
+
   const g = $('#glyph');
   g.className = 'glyph';
   if (run.mode === 'reverse') {
@@ -423,6 +517,7 @@ function tick() {
 }
 
 function answer(correct, given, timedOut = false) {
+  if (run.mode === 'spell') return answerSpell(given || '', timedOut);
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
@@ -488,14 +583,17 @@ $('#typebox').addEventListener('submit', e => {
   e.preventDefault();
   if (skipHold() || run.locked) return;
   const v = $('#type-in').value;
+  if (run.mode === 'spell') return spellSubmit();
   if (!v.trim()) return;
   answer(checkTyped(v), v.trim().toLowerCase());
 });
 $('#type-in').addEventListener('input', () => {
   if (run.locked) return;
+  if (run.mode === 'spell') return spellChanged();
   const v = $('#type-in').value;
   if (checkTyped(v)) answer(true, v);
 });
+$('#script-tog').addEventListener('click', () => { toggleScript(); $('#type-in').focus(); });
 
 function checkTyped(v) {
   const card = run.card;
@@ -632,19 +730,26 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closeSheet();
     return;
   }
+  if (e.key === '?' && !(e.target.matches && e.target.matches('input'))) {
+    e.preventDefault();
+    return openHelp();
+  }
   if (!$('#result').hidden) {
     if (e.key === 'Enter') { e.preventDefault(); $('#again').click(); }
     if (e.key === 'Escape') $('#done').click();
     return;
   }
   if ($('#run').hidden) {
-    if (e.key === 'Enter' && location.hash !== '#chart' && location.hash !== '#stats' && !e.target.closest('button, input')) {
+    // Enter starts a run, also right after clicking an option (focus sits on a seg button).
+    const onControl = e.target.closest('input') || (e.target.closest('button') && !e.target.closest('.seg'));
+    if (e.key === 'Enter' && location.hash !== '#chart' && location.hash !== '#stats' && !onControl) {
       e.preventDefault();
       startRun();
     }
     return;
   }
   if (e.key === 'Escape') { e.preventDefault(); return quitRun(); }
+  if (run.mode === 'spell') return spellKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -695,22 +800,341 @@ function closeRun() {
   route();
 }
 
+function pauseRun() {
+  if ($('#run').hidden || !run.timer || run.locked || run.paused) return;
+  run.paused = true;
+  run.pausedLeft = run.deadline - performance.now();
+  cancelAnimationFrame(run.raf);
+  $('#run').classList.add('paused');
+}
+
+function resumeRun() {
+  if (!run.paused) return;
+  run.paused = false;
+  const total = run.deadline - run.shownAt;
+  run.deadline = performance.now() + run.pausedLeft;
+  run.shownAt = run.deadline - total;
+  $('#run').classList.remove('paused');
+  tick();
+}
+
 document.addEventListener('visibilitychange', () => {
-  if ($('#run').hidden || !run.timer) return;
-  if (document.hidden && !run.locked) {
-    run.paused = true;
-    run.pausedLeft = run.deadline - performance.now();
-    cancelAnimationFrame(run.raf);
-    $('#run').classList.add('paused');
-  } else if (!document.hidden && run.paused) {
-    run.paused = false;
-    const total = run.deadline - run.shownAt;
-    run.deadline = performance.now() + run.pausedLeft;
-    run.shownAt = run.deadline - total;
-    $('#run').classList.remove('paused');
+  if (document.hidden) pauseRun();
+  else if ($('#sheet').hidden) resumeRun();
+});
+
+// ---- Spell run ---------------------------------------------------------------
+
+const TAG = { h: 'ひらがな', k: 'カタカナ' };
+
+function showSpellCard(card) {
+  const sp = run.sp;
+  sp.script = sp.tag === 'hidden' ? 'h' : card.script;
+  sp.chunks = [];
+  sp.picked = [];
+  sp.onset = '';
+  sp.small = false;
+
+  const tagEl = $('#sp-tag-run');
+  tagEl.textContent = sp.tag === 'hidden' ? '?' : TAG[card.script];
+  tagEl.className = `sp-tag jp${sp.tag === 'hidden' ? ' unknown' : ''}`;
+
+  const g = $('#glyph');
+  g.className = 'glyph roma spell';
+  if (sp.prompt === 'meaning') {
+    g.textContent = card.gloss;
+    g.classList.add('mean');
+  } else {
+    g.textContent = card.romaji;
+  }
+  void g.offsetWidth;
+  g.classList.add('enter');
+  $('#gloss').textContent = sp.prompt === 'both' ? card.gloss : '';
+  $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
+
+  if (run.input === 'type') {
+    const inp = $('#type-in');
+    inp.value = '';
+    $('#typebox').classList.remove('bad');
+    inp.focus({ preventScroll: true });
+  } else if (run.input === 'pad') {
+    renderKpad();
+  } else {
+    buildTiles(card);
+    renderTiles();
+  }
+  renderScriptTog();
+  renderSpellOut();
+  run.shownAt = performance.now();
+  if (run.timer) {
+    run.deadline = run.shownAt + run.timer * 1000 * Math.max(2, [...card.kana].length * 0.9);
     tick();
   }
+}
+
+function spellText() {
+  const sp = run.sp;
+  if (run.input === 'tiles') return { kana: sp.picked.map(i => sp.tiles[i]).join(''), rest: '' };
+  const raw = run.input === 'type' ? $('#type-in').value : sp.chunks.join('');
+  return convert(raw, sp.script);
+}
+
+function spellSettled() {
+  const sp = run.sp;
+  if (run.input === 'tiles') return spellText().kana;
+  const raw = run.input === 'type' ? $('#type-in').value : sp.chunks.join('');
+  return settle(raw, sp.script);
+}
+
+function renderSpellOut() {
+  const { kana, rest } = spellText();
+  const el = $('#sp-out');
+  el.innerHTML = `${esc(kana)}<span class="rest">${esc(rest)}</span><i class="caret"></i>`;
+  el.classList.toggle('empty', !kana && !rest);
+}
+
+function renderScriptTog() {
+  const t = $('#script-tog');
+  t.textContent = run.sp.script === 'h' ? 'ひ' : 'カ';
+  t.classList.toggle('kata', run.sp.script === 'k');
+}
+
+function toggleScript() {
+  if (run.locked || run.sp.tag !== 'hidden') return;
+  run.sp.script = run.sp.script === 'h' ? 'k' : 'h';
+  renderScriptTog();
+  if (run.input === 'pad') renderKpad();
+  spellChanged();
+}
+
+function spellChanged() {
+  if (run.locked) return;
+  renderSpellOut();
+  const written = spellSettled();
+  if (written && spellAccepts(run.card, written)) answerSpell(written);
+}
+
+function spellSubmit() {
+  if (skipHold() || run.locked) return;
+  const written = spellSettled();
+  if (!written) return;
+  answerSpell(written);
+}
+
+function spellKey(e) {
+  if (run.locked) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
+    return;
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    toggleScript();
+    return;
+  }
+  if (run.input === 'type') {
+    if (document.activeElement !== $('#type-in') && /^[a-z'-]$/i.test(e.key)) $('#type-in').focus();
+    if (e.key === ' ' && !$('#type-in').value) { e.preventDefault(); answerSpell('', false); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey) return;
+  if (e.key === ' ') { e.preventDefault(); return answerSpell('', false); }
+  if (e.key === 'Enter') { e.preventDefault(); return spellSubmit(); }
+  if (e.key === 'Backspace') { e.preventDefault(); return spellDelete(); }
+  if (run.input === 'pad' && /^[a-z'-]$/i.test(e.key)) {
+    run.sp.chunks.push(e.key.toLowerCase());
+    renderKpad();
+    spellChanged();
+  }
+}
+
+function spellDelete() {
+  if (run.locked) return;
+  const sp = run.sp;
+  if (run.input === 'tiles') sp.picked.pop();
+  else if (sp.onset || sp.small) { sp.onset = ''; sp.small = false; }
+  else {
+    // Drop whole kana, not single letters: remove chunks until the kana shrinks.
+    const before = convert(sp.chunks.join(''), sp.script).kana;
+    do sp.chunks.pop(); while (sp.chunks.length && convert(sp.chunks.join(''), sp.script).kana === before);
+  }
+  if (run.input === 'tiles') renderTiles();
+  else renderKpad();
+  renderSpellOut();
+}
+
+// Kana pad: consonant, then a vowel key that already shows the kana it writes.
+function renderKpad() {
+  const sp = run.sp;
+  const el = $('#kpad');
+  const kana = r => settle(r, sp.script);
+  let html = '<div class="kp-on">';
+  for (const o of PAD_ONSETS) html += `<button type="button" class="pk${sp.onset === o ? ' on' : ''}" data-o="${o}">${o}</button>`;
+  html += `<button type="button" class="pk sm${sp.small ? ' on' : ''}" data-small>small</button></div><div class="kp-nu">`;
+  for (const n of [...PAD_NUCLEI, 'n']) {
+    let r;
+    let ok;
+    if (n === 'n') { r = "n'"; ok = !sp.onset && !sp.small; }
+    else if (sp.small) { r = `x${n}`; ok = padValid('x', n, sp.script); }
+    else { r = sp.onset + n; ok = sp.onset ? padValid(sp.onset, n, sp.script) : padValid('', n, sp.script); }
+    html += `<button type="button" class="pk v" data-r="${r}"${ok ? '' : ' disabled'}><b class="jp">${ok ? kana(r) : ''}</b><span>${esc(n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n)}</span></button>`;
+  }
+  html += '</div><div class="kp-fn">';
+  html += '<button type="button" class="pk fn jp" data-r="-">ー</button>';
+  html += `<button type="button" class="pk fn jp" data-r="xtsu">${sp.script === 'k' ? 'ッ' : 'っ'}</button>`;
+  if (sp.tag === 'hidden') html += `<button type="button" class="pk fn jp tog" data-tog aria-label="Switch script">${sp.script === 'h' ? '<b>ひ</b>/カ' : 'ひ/<b>カ</b>'}</button>`;
+  html += '<button type="button" class="pk fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
+  html += '<button type="button" class="pk fn ok" data-ok>OK</button></div>';
+  el.innerHTML = html;
+}
+
+$('#kpad').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (skipHold() || run.locked) return;
+  const sp = run.sp;
+  if (b.dataset.o !== undefined) { sp.onset = sp.onset === b.dataset.o ? '' : b.dataset.o; sp.small = false; return renderKpad(); }
+  if (b.dataset.small !== undefined) { sp.small = !sp.small; sp.onset = ''; return renderKpad(); }
+  if (b.dataset.tog !== undefined) return toggleScript();
+  if (b.dataset.del !== undefined) return spellDelete();
+  if (b.dataset.ok !== undefined) return spellSubmit();
+  if (b.dataset.r) {
+    sp.chunks.push(b.dataset.r);
+    sp.onset = '';
+    sp.small = false;
+    renderKpad();
+    spellChanged();
+  }
 });
+
+// Tiles: the word's kana plus decoys built from the mistakes people make.
+const SMALL_BIG = { っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お' };
+
+function decoysFor(c, script) {
+  const h = toHiragana(c);
+  const out = [];
+  if (SMALL_BIG[h]) out.push(SMALL_BIG[h]);
+  const small = Object.keys(SMALL_BIG).find(k => SMALL_BIG[k] === h);
+  if (small) out.push(small);
+  if (c === 'ー') out.push('あ', 'い', 'う', 'お');
+  const base = h.normalize('NFD').replace(/[゙゚]/g, '').normalize('NFC');
+  if (base !== h) out.push(base);
+  else if ('かきくけこさしすせそたちつてとはひふへほ'.includes(h)) out.push((h + '゙').normalize('NFC'));
+  for (const l of lookalikesOf(c)) out.push(toHiragana(l));
+  return out.map(x => (script === 'k' ? toKatakana(x) : x));
+}
+
+function buildTiles(card) {
+  const chars = [...card.kana];
+  const pool = new Set();
+  for (const c of chars) for (const d of decoysFor(c, card.script)) pool.add(d);
+  // Hiragana writes long vowels out; offer ー as the tempting wrong choice.
+  if (card.script === 'h' && /(おう|えい|おお|いい|うう|ああ|ええ|う$)/.test(card.kana)) pool.add('ー');
+  if (run.sp.tag === 'hidden') for (const c of chars) if (c !== 'ー') pool.add(card.script === 'k' ? toHiragana(c) : toKatakana(c));
+  const want = Math.max(4, Math.min(8, Math.ceil(chars.length * 0.8)));
+  let extra = shuffleList([...pool].filter(d => !chars.includes(d))).slice(0, want);
+  // Short words have few natural decoys; top up with kana from the same vowel column.
+  if (extra.length < want) {
+    const cols = new Set(chars.map(c => BY_KANA.get(c)?.col).filter(x => x !== undefined));
+    const filler = ITEMS.filter(i => i.script === card.script && i.group === 'gojuon' && cols.has(i.col) && !chars.includes(i.kana) && !extra.includes(i.kana));
+    extra = extra.concat(shuffleList(filler).slice(0, want - extra.length).map(i => i.kana));
+  }
+  run.sp.tiles = shuffleList([...chars, ...extra]);
+  run.sp.picked = [];
+}
+
+function shuffleList(a) {
+  const x = [...a];
+  for (let i = x.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+}
+
+function renderTiles() {
+  const sp = run.sp;
+  const used = new Set(sp.picked);
+  $('#tiles').innerHTML = sp.tiles.map((t, i) => `<button type="button" class="tile jp" data-i="${i}"${used.has(i) ? ' disabled' : ''}>${t}</button>`).join('')
+    + '<button type="button" class="tile fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
+}
+
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (skipHold() || run.locked) return;
+  if (b.dataset.del !== undefined) return spellDelete();
+  run.sp.picked.push(Number(b.dataset.i));
+  renderTiles();
+  renderSpellOut();
+  const written = spellText().kana;
+  if (spellAccepts(run.card, written)) return answerSpell(written);
+  if ([...written].length >= [...run.card.kana].length) answerSpell(written);
+});
+
+$('#sp-out').addEventListener('click', () => { if (!run.locked && run.input !== 'type') spellDelete(); });
+
+function answerSpell(given, timedOut = false) {
+  if (run.locked) return;
+  run.locked = true;
+  cancelAnimationFrame(run.raf);
+  const card = run.card;
+  const ms = Math.round(performance.now() - run.shownAt);
+  const correct = !!given && spellAccepts(card, given);
+  const report = given ? diagnose(given, card.kana) : { ops: [...card.kana].map(c => ({ got: null, want: c, bad: true })), types: [] };
+  run.session.record(card, { correct, ms, given, timedOut, types: correct ? [] : report.types });
+
+  data.stats[card.id] = grade(data.stats[card.id], { correct, ms: ms / Math.max(1, [...card.kana].length / 2), timer: run.timer });
+  if (!correct) for (const t of report.types) data.mistakes[t] = (data.mistakes[t] || 0) + 1;
+  if (correct && run.lastCfg.fromMisses) data.spellMisses = data.spellMisses.filter(id => id !== card.id);
+  store.logDay(correct, ms);
+  store.save();
+  updateSegs();
+
+  const g = $('#glyph');
+  const ans = $('#answer');
+  ans.className = 'answer sp-ans';
+  renderSpellOut();
+  $('#sp-out .caret')?.remove();
+  if (correct) {
+    g.classList.add('ok');
+    ans.innerHTML = `<button type="button" class="sp-key jp">${esc(given)}</button>`;
+  } else {
+    g.classList.remove('enter');
+    void g.offsetWidth;
+    g.classList.add('shake');
+    // Mark the slips inside the learner's own answer line.
+    if (given) $('#sp-out').innerHTML = report.ops.map(o => (o.got ? `<span class="${o.bad ? 'x' : ''}">${esc(o.got)}</span>` : '<span class="gap"></span>')).join('');
+    else $('#sp-out').innerHTML = '<span class="none">&middot;&middot;&middot;</span>';
+    const key = `<button type="button" class="sp-key jp" aria-label="Hear ${esc(card.kana)}"><i class="seal" aria-hidden="true"></i>${report.ops.map(o => o.want ? `<span class="${o.bad ? 'k' : ''}">${esc(o.want)}</span>` : '').join('')}<svg><use href="#i-sound"/></svg></button>`;
+    const chips = report.types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    ans.innerHTML = `${key}${chips ? `<div class="mchips">${chips}</div>` : ''}`;
+    if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
+    if (run.input === 'type') $('#typebox').classList.add('bad');
+  }
+  ans.querySelector('.sp-key').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
+  if (run.sp.prompt !== 'both') $('#gloss').textContent = run.sp.prompt === 'meaning' ? card.romaji : card.gloss;
+  if (S.speak) speak(card.kana);
+
+  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600;
+  run.advanceAt = performance.now() + 300;
+  run.advanceId = setTimeout(nextCard, hold);
+}
+
+// Words that exercise one mistake type, for the "drill this" buttons.
+const LOOK_CHARS = new Set(ITEMS.filter(i => lookalikesOf(i.kana).length).map(i => i.kana));
+function featureDeck(type) {
+  const base = spellDeck({ script: 'mix', ext: 'include' });
+  const has = {
+    long: w => w.kana.includes('ー') || /(おう|えい|おお|いい|うう|ああ|ええ)/.test(w.kana),
+    small: w => /[っッゃゅょャュョァィゥェォ]/.test(w.kana),
+    dakuten: w => w.kana.normalize('NFD') !== w.kana,
+    lookalike: w => [...w.kana].some(c => LOOK_CHARS.has(c)),
+    script: () => true,
+    other: () => true,
+  }[type] || (() => true);
+  return base.filter(has);
+}
 
 // ---- Results ---------------------------------------------------------------
 
@@ -745,14 +1169,53 @@ function finishRun() {
   for (const m of sum.missed) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'miss' + (m.id.startsWith('w:') ? ' word' : '');
+    b.className = 'miss' + (m.id.startsWith('w:') || m.id.startsWith('sp:') ? ' word' : '');
     b.innerHTML = `<b>${esc(m.kana)}</b><span>${esc(m.romaji)}</span>${m.given ? `<small>${esc(m.given)}</small>` : ''}`;
     b.addEventListener('click', () => speak(m.kana));
     missed.appendChild(b);
   }
   $('#drill-missed').hidden = !sum.missed.length;
+  renderRunMistakes(hist, sum);
   $('#again').focus({ preventScroll: true });
 }
+
+function mistakeBars(counts, { drill = false } = {}) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (!total) return '';
+  const rows = TYPES.filter(t => counts[t.id]).sort((a, b) => counts[b.id] - counts[a.id]);
+  const max = counts[rows[0].id];
+  return `<div class="mbars">${rows.map(t => `
+    <div class="mbar"><span class="mlabel">${esc(t.label)}</span><span class="mtrack"><i style="width:${Math.round((counts[t.id] / max) * 100)}%"></i></span><b>${counts[t.id]}</b>${drill && t.id !== 'other' ? `<button type="button" data-type="${t.id}">Drill</button>` : ''}</div>`).join('')}</div>`;
+}
+
+function renderRunMistakes(hist, sum) {
+  const box = $('#res-mist');
+  const isSpell = run.mode === 'spell';
+  $('#save-misses').hidden = !isSpell || !sum.missed.length;
+  $('#save-misses').disabled = false;
+  $('#save-misses').textContent = 'Save misses';
+  box.hidden = !isSpell;
+  if (!isSpell) return;
+  const counts = {};
+  for (const h of hist) for (const t of h.types || []) counts[t] = (counts[t] || 0) + 1;
+  box.innerHTML = mistakeBars(counts, { drill: true });
+  box.hidden = !box.innerHTML;
+  box.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
+}
+
+function drillType(type) {
+  const deck = featureDeck(type);
+  closeSheet();
+  startRun({ mode: 'spell', deck, order: 'shuffle', length: 20, tag: type === 'script' ? 'hidden' : 'shown', input: run.input && run.mode === 'spell' ? run.input : undefined });
+}
+
+$('#save-misses').addEventListener('click', () => {
+  const ids = summarize(run.session.history).missed.map(m => m.id);
+  data.spellMisses = [...new Set([...data.spellMisses, ...ids])].slice(-200);
+  store.save();
+  $('#save-misses').textContent = `Saved ${ids.length}`;
+  $('#save-misses').disabled = true;
+});
 
 $('#again').addEventListener('click', () => {
   const cfg = run.lastCfg;
@@ -761,7 +1224,7 @@ $('#again').addEventListener('click', () => {
 $('#drill-missed').addEventListener('click', () => {
   const sum = summarize(run.session.history);
   const ids = sum.missed.map(m => m.id);
-  if (run.mode === 'words') {
+  if (run.mode === 'words' || run.mode === 'spell') {
     const deck = run.session.deck.filter(c => ids.includes(c.id));
     return startRun({ ...run.lastCfg, deck, length: Math.max(10, deck.length * 3), order: 'shuffle', input: run.input });
   }
@@ -887,8 +1350,14 @@ function openSheet() {
   $('.sheet-x').focus({ preventScroll: true });
 }
 function closeSheet() {
+  if ($('#sheet').hidden) return;
   $('#sheet').hidden = true;
+  $('#sheet').classList.remove('help');
   if (sheetReturn && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
+  if (!$('#run').hidden) {
+    resumeRun();
+    if (run.input === 'type' && !run.locked) $('#type-in').focus({ preventScroll: true });
+  }
 }
 $$('#sheet [data-close]').forEach(el => el.addEventListener('click', closeSheet));
 
@@ -1050,6 +1519,10 @@ function renderStats() {
   }
   $$('#maps .map-grid button[data-id]').forEach(b => b.addEventListener('click', () => openDetail(BY_ID.get(b.dataset.id))));
 
+  const mist = $('#mist');
+  mist.innerHTML = mistakeBars(data.mistakes, { drill: true }) || '<p class="empty-note">Spell mode sorts your misses by type here.</p>';
+  mist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
+
   const mix = $('#mixups');
   const conf = topConfusions(6);
   mix.innerHTML = conf.length ? '' : '<p class="empty-note">Misses you make between similar kana land here.</p>';
@@ -1069,6 +1542,57 @@ function renderStats() {
   slow.innerHTML = slowest.length ? slowest.map(i => `<div class="slow"><b>${i.kana}</b><div class="bar"><i style="width:${Math.round((data.stats[i.id].ms / max) * 100)}%"></i></div><span>${(data.stats[i.id].ms / 1000).toFixed(2)}s</span></div>`).join('')
     : '<p class="empty-note">Average answer times show after three sightings.</p>';
 }
+
+// ---- Help --------------------------------------------------------------------
+
+function helpContext() {
+  if (!$('#run').hidden && run.session) return [inputTopic(run.mode, run.input), run.mode];
+  if (!$('#result').hidden) return [run.mode, 'levels'];
+  const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drill';
+  if (view === 'chart') return ['chart'];
+  if (view === 'stats') return ['stats', 'levels'];
+  return S.mode === 'spell' ? ['spell', 'setup'] : ['setup', S.mode];
+}
+
+function openHelp(topic) {
+  pauseRun();
+  const ctx = helpContext();
+  const current = topic || ctx[0];
+  const order = [...new Set([...ctx, ...TOPIC_ORDER])];
+  const body = $('#sheet-body');
+  body.innerHTML = `
+    <h2 id="sheet-title">${esc(TOPICS[current].title)}</h2>
+    <div class="help-topics" role="tablist">${order.map(id => `<button type="button" role="tab" data-t="${id}" class="${id === current ? 'on' : ''}">${esc(TOPICS[id].title)}</button>`).join('')}</div>
+    ${renderTopic(current)}`;
+  body.querySelectorAll('.help-topics button').forEach(b => b.addEventListener('click', () => openHelp(b.dataset.t)));
+  $('#sheet').classList.add('help');
+  if ($('#sheet').hidden) openSheet();
+  body.querySelector('.help-topics .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+// First run of a mode or input: its steps, then Start.
+function showTutorial(topics, onStart) {
+  const body = $('#sheet-body');
+  body.innerHTML = `
+    <h2 id="sheet-title">${topics.map(t => esc(TOPICS[t].title)).join(' &middot; ')}</h2>
+    ${topics.map(t => `<div class="tut-sec"><span class="lbl">${esc(TOPICS[t].title)}</span>${renderTopic(t)}</div>`).join('')}
+    <button type="button" class="go" id="tut-go"><span>Start</span><kbd>Enter</kbd></button>`;
+  const go = () => {
+    for (const t of topics) data.tips[t] = true;
+    store.save();
+    closeSheet();
+    onStart();
+  };
+  body.querySelector('#tut-go').addEventListener('click', go);
+  $('#sheet').classList.add('help');
+  openSheet();
+  body.querySelector('#tut-go').focus({ preventScroll: true });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-help]');
+  if (b) openHelp();
+});
 
 // ---- Toast -----------------------------------------------------------------
 

@@ -16,6 +16,12 @@ export const DEFAULT_SETTINGS = {
   strict: false,
   autoAdvance: 650, // ms after a correct answer
   revealHold: 1400, // ms the answer stays up after a miss
+  spellScript: 'mix', // h | k | mix
+  spellTag: 'shown', // shown | hidden
+  spellPrompt: 'romaji', // romaji | meaning | both
+  spellExt: 'include', // off | include | only
+  spellSource: 'all', // all | misses
+  spellInput: 'auto', // auto | type | pad | tiles
 };
 
 const DEFAULT = () => ({
@@ -26,6 +32,9 @@ const DEFAULT = () => ({
   confusions: {},
   days: {},
   runs: [],
+  spellMisses: [],
+  mistakes: {},
+  tips: {},
 });
 
 let memory = null;
