@@ -750,3 +750,57 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 
 /* Script tag above a Find prompt when both scripts are drilled. */
 .run:not(.spelling) .stage #sp-tag-run { margin-bottom: -4px; }
+
+/* ---- Drill chooser ----------------------------------------------------- */
+#view-modes { padding-block: 28px 120px; }
+.chooser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.mode-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mcard { position: relative; display: grid; align-content: end; gap: 6px; min-height: 190px; padding: 18px; border-radius: 18px; text-align: left; background: var(--surface); border: 1px solid var(--line); overflow: hidden; transition: border-color .15s, transform .12s; }
+.mcard:active { transform: scale(.985); }
+.mcard .mc-ex { position: absolute; top: 16px; left: 18px; right: 18px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.mcard .mc-ex i, .md-head i, .setup-mode i { font-style: normal; font-family: var(--kana); font-weight: 700; font-size: 1.25em; color: var(--ink); }
+.mcard b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.mcard .mc-line { font-size: 13.5px; color: var(--muted); line-height: 1.35; text-wrap: pretty; }
+.mcard.on { background: var(--go-fill); border-color: var(--ink); color: var(--on-ink); box-shadow: var(--shadow); }
+.mcard.on .mc-line, .mcard.on .mc-ex { color: var(--on-ink); opacity: .72; }
+.mcard.on .mc-ex i { color: var(--on-ink); }
+@media (hover: hover) { .mcard:hover { border-color: var(--ink); } }
+.mode-detail { position: sticky; top: calc(var(--top-h) + 24px); display: grid; gap: 10px; padding: 20px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); scroll-margin-top: calc(var(--top-h) + 12px); }
+.md-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.md-head b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.md-head span { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.md-sub { margin-top: 8px; }
+.mode-detail #mode-detail { display: grid; gap: 8px; }
+.mode-detail .steps { gap: 6px; }
+.mode-detail .steps li { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 12px; }
+.mode-detail .demo { min-height: 30px; }
+.mode-detail .sline { font-size: 13px; }
+.confirm-bar { margin-top: 6px; }
+
+.setup-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+.back-modes { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 99px; border: 1px solid var(--line-2); text-decoration: none; font-weight: 600; font-size: 14px; }
+.back-modes svg { width: 16px; height: 16px; }
+@media (hover: hover) { .back-modes:hover { border-color: var(--ink); } }
+.setup-mode { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.setup-mode b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.setup-mode span { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 900px) {
+  .chooser { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .mode-detail { position: static; }
+  .mode-detail .steps li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .confirm-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 10px var(--gutter); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); z-index: 15; }
+  .confirm-bar .go { width: 100%; min-width: 0; }
+  #view-modes { padding-block: 16px calc(var(--tab-h) + 110px); }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .confirm-bar { bottom: 0; }
+}
+@media (max-width: 640px) {
+  .mode-cards { gap: 8px; }
+  .mcard { min-height: 138px; padding: 14px; border-radius: 16px; }
+  .mcard .mc-ex { top: 12px; left: 14px; font-size: 12px; }
+  .mcard b { font-size: 21px; }
+  .mcard .mc-line { font-size: 12.5px; }
+  .mode-detail { padding: 16px; }
+}

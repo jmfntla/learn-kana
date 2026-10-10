@@ -52,18 +52,80 @@ function renderToday() {
 
 // ---- Routing ---------------------------------------------------------------
 
-const VIEWS = ['drill', 'chart', 'stats'];
+// #drill is the drill chooser, #setup the chosen drill's settings.
+const VIEWS = ['drill', 'setup', 'chart', 'stats'];
+const VIEW_EL = { drill: '#view-modes', setup: '#view-drill', chart: '#view-chart', stats: '#view-stats' };
+function currentView() {
+  const h = location.hash.slice(1);
+  return VIEWS.includes(h) ? h : 'drill';
+}
 function route() {
   if (!$('#sheet').hidden) closeSheet();
-  const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drill';
-  for (const v of VIEWS) $(`#view-${v}`).hidden = v !== name;
-  $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
-  if (name === 'drill') renderDrill();
+  const name = currentView();
+  for (const v of VIEWS) $(VIEW_EL[v]).hidden = v !== name;
+  $$('.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === (name === 'setup' ? 'drill' : name)));
+  if (name === 'drill') renderModes();
+  if (name === 'setup') renderDrill();
   if (name === 'chart') renderChart();
   if (name === 'stats') renderStats();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+
+// ---- Drill chooser ----------------------------------------------------------
+// The four drills first, each with a short line and a live example. Picking
+// one opens how it works (the tutorial); confirming opens its settings.
+
+const MODES = [
+  { id: 'recall', name: 'Read', line: 'See a kana, give its reading.', ex: '<i class="jp">か</i> &rarr; ka' },
+  { id: 'reverse', name: 'Find', line: 'See a reading, find its kana.', ex: 'ka &rarr; <i class="jp">か</i>' },
+  { id: 'words', name: 'Words', line: 'Read real words written in kana.', ex: '<i class="jp">ねこ</i> &rarr; neko' },
+  { id: 'spell', name: 'Spell', line: 'Write words in kana: native words in hiragana, loanwords in katakana.', ex: 'koohii &rarr; <i class="jp">コーヒー</i>' },
+];
+
+let chosenMode = null;
+
+function inputFor(mode) {
+  if (mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
+  if (mode === 'reverse') return reverseInput();
+  const input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
+  return mode === 'words' && input === 'choice' ? (coarse.matches ? 'pad' : 'type') : input;
+}
+
+function renderModes() {
+  if (!chosenMode) chosenMode = S.mode;
+  $('#mode-cards').innerHTML = MODES.map(m => `
+    <button type="button" class="mcard${m.id === chosenMode ? ' on' : ''}" role="radio" aria-checked="${m.id === chosenMode}" data-mode="${m.id}">
+      <span class="mc-ex">${m.ex}</span>
+      <b>${esc(m.name)}</b>
+      <span class="mc-line">${esc(m.line)}</span>
+    </button>`).join('');
+  const m = MODES.find(x => x.id === chosenMode);
+  const input = inputTopic(chosenMode, inputFor(chosenMode));
+  $('#mode-detail').innerHTML = `
+    <div class="md-head"><b>${esc(m.name)}</b><span>${m.ex}</span></div>
+    ${renderTopic(chosenMode)}
+    <span class="lbl md-sub">${esc(TOPICS[input].title)}</span>
+    ${renderTopic(input, 3)}`;
+  $('#mode-go').innerHTML = `<span>Continue with ${esc(m.name)}</span><kbd>Enter</kbd>`;
+}
+
+$('#mode-cards').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if (!b) return;
+  chosenMode = b.dataset.mode;
+  renderModes();
+  if (window.innerWidth <= 900) $('.mode-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+function confirmMode() {
+  S.mode = chosenMode || S.mode;
+  data.tips[S.mode] = true;
+  data.tips[inputTopic(S.mode, inputFor(S.mode))] = true;
+  store.save();
+  location.hash = '#setup';
+}
+$('#mode-go').addEventListener('click', confirmMode);
 
 // ---- Drill setup -----------------------------------------------------------
 
@@ -210,7 +272,6 @@ function bindSeg(id, key, parse = v => v) {
     else renderLaunch();
   }));
 }
-bindSeg('opt-mode', 'mode');
 bindSeg('opt-input', 'input');
 bindSeg('opt-timer', 'timer', Number);
 bindSeg('opt-length', 'length', Number);
@@ -243,7 +304,6 @@ function confusionPool(pair) {
 
 function renderLaunch() {
   const pool = currentPool();
-  markSeg('opt-mode', S.mode);
   markSeg('opt-timer', S.timer);
   markSeg('opt-length', S.length);
   markSeg('opt-order', S.order);
@@ -309,6 +369,8 @@ function renderLaunch() {
 }
 
 function renderDrill() {
+  const m = MODES.find(x => x.id === S.mode);
+  $('#setup-mode').innerHTML = `<b>${esc(m.name)}</b><span>${m.ex}</span>`;
   const spell = S.mode === 'spell';
   $('.picker').hidden = spell;
   $('#spell-setup').hidden = !spell;
@@ -403,10 +465,6 @@ function startRun(over = {}) {
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
   };
   const input = over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
-  if (!over.skipTips) {
-    const topics = [mode, inputTopic(mode, input)].filter(t => !data.tips[t]);
-    if (topics.length) return showTutorial(topics, () => startRun({ ...over, skipTips: true }));
-  }
   if (mode === 'spell' && !cfg.deck.length) {
     toast('No words match those filters.');
     return;
@@ -919,9 +977,10 @@ document.addEventListener('keydown', e => {
   if ($('#run').hidden) {
     // Enter starts a run, also right after clicking an option (focus sits on a seg button).
     const onControl = e.target.closest('input') || (e.target.closest('button') && !e.target.closest('.seg'));
-    if (e.key === 'Enter' && location.hash !== '#chart' && location.hash !== '#stats' && !onControl) {
-      e.preventDefault();
-      startRun();
+    if (e.key === 'Enter' && !onControl) {
+      const view = currentView();
+      if (view === 'drill') { e.preventDefault(); confirmMode(); }
+      else if (view === 'setup') { e.preventDefault(); startRun(); }
     }
     return;
   }
@@ -1725,7 +1784,8 @@ function renderStats() {
 function helpContext() {
   if (!$('#run').hidden && run.session) return [inputTopic(run.mode, run.input), run.mode];
   if (!$('#result').hidden) return [run.mode, 'levels'];
-  const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'drill';
+  const view = currentView();
+  if (view === 'drill') return [chosenMode || S.mode, 'setup'];
   if (view === 'chart') return ['chart'];
   if (view === 'stats') return ['stats', 'levels'];
   return S.mode === 'spell' ? ['spell', 'setup'] : ['setup', S.mode];
@@ -1745,25 +1805,6 @@ function openHelp(topic) {
   $('#sheet').classList.add('help');
   if ($('#sheet').hidden) openSheet();
   body.querySelector('.help-topics .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-}
-
-// First run of a mode or input: its steps, then Start.
-function showTutorial(topics, onStart) {
-  const body = $('#sheet-body');
-  body.innerHTML = `
-    <h2 id="sheet-title">${topics.map(t => esc(TOPICS[t].title)).join(' &middot; ')}</h2>
-    ${topics.map(t => `<div class="tut-sec"><span class="lbl">${esc(TOPICS[t].title)}</span>${renderTopic(t)}</div>`).join('')}
-    <button type="button" class="go" id="tut-go"><span>Start</span><kbd>Enter</kbd></button>`;
-  const go = () => {
-    for (const t of topics) data.tips[t] = true;
-    store.save();
-    closeSheet();
-    onStart();
-  };
-  body.querySelector('#tut-go').addEventListener('click', go);
-  $('#sheet').classList.add('help');
-  openSheet();
-  body.querySelector('#tut-go').focus({ preventScroll: true });
 }
 
 document.addEventListener('click', e => {

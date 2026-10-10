@@ -14,7 +14,7 @@ export const TOPICS = {
   setup: {
     title: 'Set up a drill',
     steps: [
-      [row(`<span class="dchip">Read</span>`, `<span class="dchip">Find</span>`, `<span class="dchip">Words</span>`, `<span class="dchip">Spell</span>`), 'Pick a mode at the top'],
+      [row(`<span class="dchip">Read</span>`, `<span class="dchip">Find</span>`, `<span class="dchip">Words</span>`, `<span class="dchip">Spell</span>`), 'Choose a drill first; Drills goes back'],
       [row(`<span class="drow">k- &nbsp;<span class="jp">か き く け こ</span></span>`, `<span class="dbox"></span>`), 'Tap rows to add them'],
       [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Groups switch the list'],
       [row(`<span class="dbar"><i style="width:70%"></i></span>`), 'Bars under each kana fill as you learn it'],
@@ -152,8 +152,8 @@ export const TOPICS = {
 
 export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
 
-export function renderTopic(id) {
+export function renderTopic(id, max = Infinity) {
   const t = TOPICS[id];
   if (!t) return '';
-  return `<ol class="steps">${t.steps.map(([demo, line], i) => `<li style="--i:${i}">${demo}<span class="sline">${line}</span></li>`).join('')}</ol>`;
+  return `<ol class="steps">${t.steps.slice(0, max).map(([demo, line], i) => `<li style="--i:${i}">${demo}<span class="sline">${line}</span></li>`).join('')}</ol>`;
 }

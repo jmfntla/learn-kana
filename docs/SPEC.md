@@ -155,6 +155,14 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | My misses deck | Results, Drill |
 | Context help + first-run tutorials | Everywhere |
 
+## 6b. Flow
+
+1. **Choose a drill** (Drill tab, `#drill`): only the four drills, Read, Find, Words and Spell, each with an example and one line. Selecting one shows how it works: that drill's tutorial steps and the steps for its default input on this device. **Continue with ...** (or Enter) confirms.
+2. **Set up** (`#setup`): the chosen drill's settings and Start. **Drills** goes back.
+3. Run, then results.
+
+Tutorials live in step 1; nothing pops up when a run starts. `?` still opens help anywhere.
+
 ## 7. Screens
 
 | Screen | Desktop | Phone |
