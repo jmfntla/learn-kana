@@ -34,3 +34,20 @@ test('empty-state dimming never lands on buttons', () => {
   assert.ok(/\.sample\s*\{[^}]*pointer-events:\s*none/.test(css));
   assert.ok(!/<button[^>]*class="[^"]*\bsample\b/.test(html), 'a button carries the .sample class');
 });
+
+test('no arrow characters anywhere users or readers see', () => {
+  // Arrows are banned (CLAUDE.md, rule 1). CLAUDE.md itself names them to define the rule.
+  const files = ['index.html', 'js/app.js', 'js/help.js', 'js/data.js', 'js/spell-data.js', 'js/words-data.js', 'js/romaji.js', 'js/ime.js', 'js/engine.js', 'js/mistakes.js', 'css/app.css', 'README.md', 'docs/SPEC.md', 'docs/PLAN.md', 'docs/research/KANA-USAGE.md', 'docs/research/REFERENCE.md', 'docs/research/styles.html'];
+  const banned = /→|←|⇄|⇒|&rarr;|&larr;|&harr;|&#8592;|&#8594;|\\u2192|\\u2190|[^<!-]->(?!\s*$)/;
+  for (const f of files) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    src.split('\n').forEach((line, i) => {
+      // JS arrow functions (=>) are code, not arrows shown to anyone.
+      const visible = line.replace(/=>/g, '');
+      assert.ok(!banned.test(visible), `${f}:${i + 1}: ${line.trim().slice(0, 80)}`);
+    });
+  }
+  for (const [id, t] of Object.entries(TOPICS)) {
+    assert.ok(!/→|←|&rarr;|&#8592;/.test(t.title + t.steps.flat().join(' ')), id);
+  }
+});

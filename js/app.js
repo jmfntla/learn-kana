@@ -240,7 +240,7 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
   renderDrill();
 }));
 
-// Romaji -> kana: full chart on desktop, row-then-kana on touch, or Pick 4.
+// Romaji to kana: full chart on desktop, row-then-kana on touch, or Pick 4.
 function reverseInput() {
   const v = S.reverseInput;
   if (v === 'pick') return 'choice';
@@ -307,7 +307,7 @@ function renderLaunch() {
   const reverse = S.mode === 'reverse';
   markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input === 'rows' ? 'pad' : input);
   const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
-    : reverse ? { type: 'Full chart', pad: 'Row → kana', choice: 'Pick 4' }
+    : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4' }
       : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
     b.textContent = inLabels[b.dataset.v];
@@ -337,7 +337,7 @@ function renderLaunch() {
   prev.classList.toggle('wordy', spell || S.mode === 'words');
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
   const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell' }[S.mode];
-  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Row → kana' }[input];
+  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
@@ -908,7 +908,7 @@ function renderBoard(card) {
   el.innerHTML = `${tabs}${boardGroupHtml(card.script, tab)}`;
 }
 
-// Row -> kana: first tap picks the row, the second picks the kana in it.
+// Row, then kana: first tap picks the row, the second picks the kana in it.
 function rowPickerRows(card) {
   return boardGroups(card).flatMap(g => groupRows(card.script, g));
 }

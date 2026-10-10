@@ -80,8 +80,8 @@ function isExtended(kana) {
 }
 
 // Prompt romaji, spelled the way the script writes it: hiragana long vowels
-// stay literal (せんせい -> sensei), the katakana long mark doubles the vowel
-// (コーヒー -> koohii), sokuon doubles the next consonant, and ん before a
+// stay literal (せんせい: sensei), the katakana long mark doubles the vowel
+// (コーヒー: koohii), sokuon doubles the next consonant, and ん before a
 // vowel or y gets an apostrophe so "kin'en" is not misread.
 export function spellRomaji(kana) {
   const toks = tokenize(kana);

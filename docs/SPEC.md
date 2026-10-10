@@ -44,7 +44,7 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Mode | Prompt | Answer inputs |
 | --- | --- | --- |
 | Recall | kana | Keys, Pad, Pick |
-| Reverse | romaji | Full chart (desktop default), Row → kana (touch default), Pick 4 |
+| Reverse | romaji | Full chart (desktop default), Row, then kana (touch default), Pick 4 |
 | Words | kana word (base kana always; Dakuten, Yoon, Yoon dakuten, っ, ー, Loanword toggled; script h / k / both) | Keys, Pad |
 | Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
 
@@ -62,7 +62,7 @@ Two taps per syllable, no phone keyboard.
 [ k ][ s ][ sh ][ t ][ ch ]     onset row: real Hepburn spellings,
 [ ts][ n ][ h  ][ f ][ m  ]     built only from the kana in play
 [ a ][ i ][ u ][ e ][ o ]       nucleus row relabels after an onset:
-[ya ][yu ][yo ][ n ]            k -> ka ki ku ke ko
+[ya ][yu ][yo ][ n ]            k gives ka ki ku ke ko
 ```
 
 * Bare vowels and ん need one tap.
@@ -73,7 +73,7 @@ Two taps per syllable, no phone keyboard.
 ### Full chart (romaji to kana)
 Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. `ぢ`/`じ` both count for "ji".
 
-### Row → kana (romaji to kana on phones)
+### Row, then kana (romaji to kana on phones)
 Two taps. First a grid of rows, each key showing the row's first kana and its consonant (か k-, さ s-, が g-...), with a divider between groups. Then that row's kana alone, as large keys, plus a back key. A miss opens the correct row with the answer filled in.
 
 ### Pick

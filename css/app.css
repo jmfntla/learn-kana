@@ -668,7 +668,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .sp-preview { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---- Full-chart answer board (romaji -> kana) -------------------------- */
+/* ---- Full-chart answer board (romaji to kana) -------------------------- */
 .input-zone.wide { max-width: 860px; }
 .board { display: grid; gap: 10px; }
 .btabs { width: 100%; }
@@ -703,7 +703,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .pool-preview span { padding-block: .14em .26em; }
 .s10 .q, .s8 .q { padding-block: .14em .26em; }
 
-/* ---- Row -> kana picker (phones) -------------------------------------- */
+/* ---- Row, then kana picker (phones) -------------------------------------- */
 .board.rowpick { gap: 8px; }
 .rp-rows { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .rp-break { grid-column: 1 / -1; height: 1px; background: var(--line); margin: 2px 0; }
@@ -812,3 +812,8 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .incs { display: flex; flex-wrap: wrap; gap: 6px; }
 .incs .chip .jp { font-family: var(--kana); font-weight: 700; }
 .incs .chip.fixed { cursor: default; opacity: .75; }
+
+/* Prompt-to-answer connector: a short drawn line ending in a dot. Arrow
+   characters are not used anywhere in the UI (CLAUDE.md, rule 1). */
+.to { display: inline-block; position: relative; width: .95em; height: 1.5px; margin: 0 .45em; vertical-align: middle; background: currentColor; opacity: .45; border-radius: 1px; }
+.to::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: currentColor; }

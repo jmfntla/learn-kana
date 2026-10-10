@@ -6,7 +6,9 @@ const on = s => `<span class="dp on">${s}</span>`;
 const out = s => `<span class="dout jp">${s}</span>`;
 const ro = s => `<span class="dro">${s}</span>`;
 const tag = s => `<span class="dtag jp">${s}</span>`;
-const ar = '<span class="dar">&rarr;</span>';
+// Prompt-to-answer connector: a drawn line and dot, never an arrow character.
+const ar = '<i class="to" role="img" aria-label="to"></i>';
+export const TO = ar;
 const bad = s => `<span class="dbad">${s}</span>`;
 const row = (...parts) => `<div class="demo">${parts.map((x, i) => `<span class="ds" style="--d:${i}">${x}</span>`).join('')}</div>`;
 
@@ -22,7 +24,7 @@ export const TOPICS = {
     ],
   },
   recall: {
-    title: 'Read (あ → a)',
+    title: 'Read',
     steps: [
       [row(out('き'), ar, ro('ki')), 'Give the reading'],
       [row(ro('shi'), '<span class="dor">or</span>', ro('si')), 'Hepburn and common spellings both count'],
@@ -30,7 +32,7 @@ export const TOPICS = {
     ],
   },
   reverse: {
-    title: 'Find (a → あ)',
+    title: 'Find',
     steps: [
       [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
       [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Chart, rows, or Pick 4'],
@@ -81,11 +83,11 @@ export const TOPICS = {
     ],
   },
   rows: {
-    title: 'Row → kana',
+    title: 'Row, then kana',
     steps: [
       [row(ro('ke'), ar, on('か<small> k</small>'), p('さ'), p('た')), 'Tap the row'],
       [row(`<span class="dtile jp">か</span>`, `<span class="dtile jp">き</span>`, `<span class="dtile jp">く</span>`, `<span class="dtile jp on">け</span>`, `<span class="dtile jp">こ</span>`), 'Then the kana in it'],
-      [row(p('&#8592; k- row')), 'Wrong row? Go back'],
+      [row(p('<svg><use href="#i-back"/></svg> k- row')), 'Wrong row? Go back'],
     ],
   },
   pick: {
@@ -113,7 +115,7 @@ export const TOPICS = {
       [row(on('t'), p('i'), ar, out('ティ')), 'Tap consonant, then vowel'],
       [row(p('ー'), p('っ'), p('small')), 'Long mark, small tsu, small next kana'],
       [row(on('small'), p('a'), ar, out('ァ')), 'small + vowel writes ァ'],
-      [row(p('&#8592;')), 'Delete the last kana'],
+      [row(p('<svg><use href="#i-del"/></svg>')), 'Delete the last kana'],
       [row(p('OK')), 'Submit'],
     ],
   },
@@ -122,7 +124,7 @@ export const TOPICS = {
     steps: [
       [row(`<span class="dtile jp">ッ</span>`, `<span class="dtile jp">ツ</span>`, `<span class="dtile jp">キ</span>`, `<span class="dtile jp">チ</span>`, `<span class="dtile jp">ン</span>`), 'The word\'s kana, shuffled with decoys'],
       [row(out('キッチン')), 'Tap them in order'],
-      [row(out('キ<u>ツ</u>'), ar, p('&#8592;')), 'Tap your answer to undo'],
+      [row(out('キ<u>ツ</u>'), ar, p('<svg><use href="#i-del"/></svg>')), 'Tap your answer to undo'],
     ],
   },
   chart: {
@@ -160,9 +162,10 @@ export function renderTopic(id, max = Infinity) {
 
 // The four drills on the chooser. Lines stay at 6 words or fewer; the
 // example carries the explanation.
+const TO_EX = '<i class="to" role="img" aria-label="to"></i>';
 export const MODES = [
-  { id: 'recall', name: 'Read', line: 'Kana to reading.', ex: '<i class="jp">か</i> &rarr; ka' },
-  { id: 'reverse', name: 'Find', line: 'Reading to kana.', ex: 'ka &rarr; <i class="jp">か</i>' },
-  { id: 'words', name: 'Words', line: 'Read whole words.', ex: '<i class="jp">ねこ</i> &rarr; neko' },
-  { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: 'koohii &rarr; <i class="jp">コーヒー</i>' },
+  { id: 'recall', name: 'Read', line: 'Kana to reading.', ex: `<i class="jp">か</i>${TO_EX}ka` },
+  { id: 'reverse', name: 'Find', line: 'Reading to kana.', ex: `ka${TO_EX}<i class="jp">か</i>` },
+  { id: 'words', name: 'Words', line: 'Read whole words.', ex: `<i class="jp">ねこ</i>${TO_EX}neko` },
+  { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: `koohii${TO_EX}<i class="jp">コーヒー</i>` },
 ];

@@ -21,7 +21,11 @@ this? If yes, don't add it.
 
 **Do this instead**
 
-- An example beats a description: `か → ka`, not "Type the reading of the kana".
+- An example beats a description: show か beside ka, not "Type the reading
+  of the kana".
+- No arrow characters (→ ← ⇄ or ASCII ->) in the UI, help, or docs. To link
+  a prompt to its answer use the drawn connector (`.to`, a short line and a
+  dot), or words ("Row, then kana").
 - Labels are nouns or short verbs: `Cards`, `Seconds`, `Start`.
 - A help or tutorial step is one demo plus one line.
 
@@ -33,8 +37,9 @@ this? If yes, don't add it.
 | Drill card description | 6 words |
 | Empty state text | 0 words (dimmed sample instead) |
 | Error or toast | 1 sentence |
+| Arrow characters | 0 |
 
-Docs under `docs/` are exempt; this rule is about what users see in the app.
+Docs under `docs/` are exempt from the word limits, not from the arrow rule.
 
 ## Rule 2: Visual style
 

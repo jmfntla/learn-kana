@@ -11,7 +11,7 @@ export function isCorrect(item, input, { strict = false } = {}) {
 }
 
 // True when `input` could still grow into a correct answer. Lets the type
-// field auto-submit "s" -> "sh" -> "shi" without firing on "s".
+// field auto-submit at "shi" and not at "s" or "sh", without firing on "s".
 export function isPrefix(item, input) {
   const a = clean(input);
   return item.accept.some(r => r.startsWith(a));

@@ -1,4 +1,4 @@
-// Romaji -> kana, the way a Japanese keyboard converts as you type.
+// Romaji to kana, the way a Japanese keyboard converts as you type.
 // The target script decides the output, and also a handful of spellings:
 // in katakana "ti" is ティ (loanword sound), in hiragana it is ち.
 import { ALL_ITEMS } from './data.js';
@@ -92,7 +92,7 @@ export function settle(input, script) {
   return kana + rest;
 }
 
-// Syllables the kana pad can build, as onset -> Set(nucleus).
+// Syllables the kana pad can build, as a map of onset to Set(nucleus).
 export const PAD_ONSETS = ['k', 's', 'sh', 't', 'ch', 'ts', 'n', 'h', 'f', 'm', 'y', 'r', 'w', 'g', 'z', 'j', 'd', 'b', 'p', 'v'];
 export const PAD_NUCLEI = ['a', 'i', 'u', 'e', 'o', 'ya', 'yu', 'yo'];
 
