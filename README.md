@@ -16,4 +16,5 @@ Static files, no build. Deploy the repo root to any static host.
 | Plan | [docs/PLAN.md](docs/PLAN.md) |
 | Style research (open in a browser) | [docs/research/styles.html](docs/research/styles.html) |
 | Kana usage research |  [docs/research/KANA-USAGE.md](docs/research/KANA-USAGE.md) |
+| Writing kana research | [docs/research/STROKES.md](docs/research/STROKES.md) |
 | Reference teardown | [docs/research/REFERENCE.md](docs/research/REFERENCE.md) |
