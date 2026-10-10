@@ -119,9 +119,10 @@ export const TOPICS = {
   'spell-pad': {
     title: 'Kana pad',
     steps: [
-      [row(on('t'), p('i'), ar, out('ティ')), 'Tap consonant, then vowel'],
+      [row(on('t'), p('i'), ar, out('ち')), 'Row, then vowel'],
+      [row(on('h'), p('e'), mark('゛'), ar, out('べ')), `Voiced: add ${mk('゛')} or ${mk('゜')} after`],
       [row(p('ー'), p('っ'), p('small')), 'Long mark, small tsu, small next kana'],
-      [row(on('small'), p('a'), ar, out('ァ')), 'small + vowel writes ァ'],
+      [row(on('t'), p('e'), on('small'), p('i'), ar, out('ティ')), 'small + vowel adds a small kana'],
       [row(p('<svg><use href="#i-del"/></svg>')), 'Delete the last kana'],
       [row(p('OK')), 'Submit'],
     ],

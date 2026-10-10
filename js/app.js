@@ -4,7 +4,7 @@ import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, l
 import * as store from './store.js';
 import { speak, primeVoices } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
-import { convert, settle, PAD_ONSETS, PAD_NUCLEI, padValid, toKatakana } from './ime.js';
+import { convert, settle, addMark, PAD_ONSETS, PAD_NUCLEI, padKana, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
@@ -1279,25 +1279,39 @@ function spellDelete() {
   renderSpellOut();
 }
 
+// ゛ / ゜ rewrite the last kana written, so the word is kept as kana from then on.
+function spellMark(mark) {
+  const next = addMark(spellSettled(), mark);
+  if (!next) return;
+  run.sp.chunks = [...toHiragana(next)];
+  run.sp.onset = '';
+  run.sp.small = false;
+  renderKpad();
+  spellChanged();
+}
+
 // Kana pad: consonant, then a vowel key that already shows the kana it writes.
+// Voiced kana have no consonant keys: write the root kana, then ゛ or ゜.
 function renderKpad() {
   const sp = run.sp;
   const el = $('#kpad');
-  const kana = r => settle(r, sp.script);
+  const shown = h => (sp.script === 'k' ? toKatakana(h) : h);
   let html = '<div class="kp-on">';
   for (const o of PAD_ONSETS) html += `<button type="button" class="pk${sp.onset === o ? ' on' : ''}" data-o="${o}">${o}</button>`;
   html += `<button type="button" class="pk sm${sp.small ? ' on' : ''}" data-small>small</button></div><div class="kp-nu">`;
   for (const n of [...PAD_NUCLEI, 'n']) {
-    let r;
-    let ok;
-    if (n === 'n') { r = "n'"; ok = !sp.onset && !sp.small; }
-    else if (sp.small) { r = `x${n}`; ok = padValid('x', n, sp.script); }
-    else { r = sp.onset + n; ok = sp.onset ? padValid(sp.onset, n, sp.script) : padValid('', n, sp.script); }
-    html += `<button type="button" class="pk v" data-r="${r}"${ok ? '' : ' disabled'}><b class="jp">${ok ? kana(r) : ''}</b><span>${esc(n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n)}</span></button>`;
+    // Keys write kana straight from the chart; the label is its reading (し shi, ち chi).
+    const h = n === 'n' ? (sp.onset || sp.small ? null : 'ん') : padKana(sp.onset, n, sp.small);
+    const reading = h ? BY_KANA.get(h).romaji : n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n;
+    html += `<button type="button" class="pk v" data-r="${h || ''}"${h ? '' : ' disabled'}><b class="jp">${h ? shown(h) : ''}</b><span>${esc(reading)}</span></button>`;
   }
   html += '</div><div class="kp-fn">';
   html += '<button type="button" class="pk fn jp" data-r="-">ー</button>';
   html += `<button type="button" class="pk fn jp" data-r="xtsu">${sp.script === 'k' ? 'ッ' : 'っ'}</button>`;
+  const written = spellSettled();
+  for (const [m, icon] of [[DAKUTEN, 'i-dakuten'], [HANDAKUTEN, 'i-handakuten']]) {
+    html += `<button type="button" class="pk fn mk" data-mark="${m}" aria-label="${m}"${addMark(written, m) ? '' : ' disabled'}><svg><use href="#${icon}"/></svg></button>`;
+  }
   if (sp.tag === 'hidden') html += `<button type="button" class="pk fn jp tog" data-tog aria-label="Switch script">${sp.script === 'h' ? '<b>ひ</b>/カ' : 'ひ/<b>カ</b>'}</button>`;
   html += '<button type="button" class="pk fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
   html += '<button type="button" class="pk fn ok" data-ok>OK</button></div>';
@@ -1312,6 +1326,7 @@ $('#kpad').addEventListener('click', e => {
   if (b.dataset.o !== undefined) { sp.onset = sp.onset === b.dataset.o ? '' : b.dataset.o; sp.small = false; return renderKpad(); }
   if (b.dataset.small !== undefined) { sp.small = !sp.small; sp.onset = ''; return renderKpad(); }
   if (b.dataset.tog !== undefined) return toggleScript();
+  if (b.dataset.mark) return spellMark(b.dataset.mark);
   if (b.dataset.del !== undefined) return spellDelete();
   if (b.dataset.ok !== undefined) return spellSubmit();
   if (b.dataset.r) {

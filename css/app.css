@@ -563,7 +563,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .script-tog.kata { background: var(--ink); color: var(--on-ink); }
 
 .kpad { display: grid; gap: 6px; }
-.kp-on { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 5px; }
+.kp-on { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
 .kp-nu { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
 .kp-fn { display: flex; gap: 5px; }
 .kp-fn .pk { flex: 1; }
@@ -573,6 +573,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .kpad .pk.v b { font-family: var(--kana); font-size: 20px; line-height: 1.1; font-weight: 700; }
 .kpad .pk.v span { font-family: var(--mono); font-size: 10px; opacity: .55; }
 .kpad .pk.fn { height: 46px; font-size: 17px; background: var(--raise); border-color: transparent; color: var(--ink); }
+.kpad .pk.mk svg { width: 24px; height: 24px; }
 .kpad .pk.tog b { font-weight: 700; color: var(--ink); }
 .kpad .pk.tog { color: var(--muted); font-size: 15px; }
 .kpad .pk.ok { background: var(--go-fill); color: var(--on-ink); font-family: var(--ui); font-weight: 700; font-size: 15px; flex: 1.6; }
@@ -653,7 +654,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .sp-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .kp-on { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .kp-on { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .kp-nu { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .kpad .pk { height: 38px; font-size: 13px; }
   .kpad .pk.v { height: 48px; }

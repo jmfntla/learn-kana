@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELL, spellDeck, spellRomaji, spellAccepts } from '../js/spell-data.js';
-import { convert, settle, padValid, PAD_ONSETS, PAD_NUCLEI } from '../js/ime.js';
+import { convert, settle, padKana, addMark, toKatakana, PAD_ONSETS, PAD_NUCLEI } from '../js/ime.js';
 import { diagnose, classifyPair } from '../js/mistakes.js';
-import { tokenize, padParts } from '../js/romaji.js';
+import { tokenize, toHiragana } from '../js/romaji.js';
 
 test('native words are all hiragana, loanwords all katakana', () => {
   for (const w of SPELL) {
@@ -60,18 +60,65 @@ test('convert keeps an unfinished syllable as rest', () => {
   assert.deepEqual(convert('kan', 'h'), { kana: 'か', rest: 'n' });
 });
 
-test('every spell word can be built on the kana pad', () => {
-  for (const w of SPELL) {
-    for (const t of tokenize(w.kana)) {
-      if (t.gem || t.long) continue;
-      if (t.item.romaji === 'n') continue;
-      const [o, n] = padParts(t.item.romaji);
-      if (o === 'x') continue;
-      assert.ok(o === '' || PAD_ONSETS.includes(o), `${w.kana}: onset ${o}`);
-      assert.ok(PAD_NUCLEI.includes(n), `${w.kana}: nucleus ${n}`);
-      assert.ok(padValid(o, n, w.script), `${w.kana}: ${o}+${n}`);
-    }
+// Every key the kana pad has, as hiragana written: row + vowel, small + vowel,
+// ん, っ and ー. Voiced and extended kana are not keys; they take a mark or
+// a small kana after.
+const PAD_KEYS = new Map();
+for (const n of PAD_NUCLEI) {
+  for (const o of ['', ...PAD_ONSETS]) if (padKana(o, n)) PAD_KEYS.set(padKana(o, n), `${o}+${n}`);
+  PAD_KEYS.set(padKana('', n, true), `small+${n}`);
+}
+PAD_KEYS.set('ん', 'n').set('っ', 'っ').set('ー', 'ー');
+
+// Writes a word one kana at a time on the pad, adding ゛ / ゜ after a kana.
+function padWrite(w) {
+  let text = '';
+  for (const c of w.kana) {
+    const h = toHiragana(c);
+    const nfd = h.normalize('NFD');
+    const root = nfd.replace(/[\u3099\u309a]/g, '');
+    assert.ok(PAD_KEYS.has(root), `${w.kana}: no key for ${root}`);
+    text += w.script === 'k' ? toKatakana(root) : root;
+    if (nfd !== root) text = addMark(text, nfd.includes('\u3099') ? '゛' : '゜');
   }
+  return text;
+}
+
+test('every spell word can be built on the kana pad', () => {
+  for (const w of SPELL) assert.equal(padWrite(w), w.kana);
+});
+
+test('pad rows hold their special spellings', () => {
+  assert.equal(padKana('s', 'i'), 'し');
+  assert.equal(padKana('t', 'i'), 'ち');
+  assert.equal(padKana('t', 'u'), 'つ');
+  assert.equal(padKana('h', 'u'), 'ふ');
+  assert.equal(padKana('s', 'ya'), 'しゃ');
+  assert.equal(padKana('t', 'yo'), 'ちょ');
+  assert.equal(padKana('', 'yu'), 'ゆ');
+  assert.equal(padKana('y', 'i'), null);
+  assert.equal(padKana('w', 'o'), 'を');
+  assert.equal(padKana('', 'a', true), 'ぁ');
+});
+
+test('the pad has only chart rows: no voiced, special or extended onsets', () => {
+  assert.deepEqual(PAD_ONSETS, ['k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w']);
+});
+
+test('marks go on the last full-size kana', () => {
+  assert.equal(addMark('へ', '゛'), 'べ');
+  assert.equal(addMark('へ', '゜'), 'ぺ');
+  assert.equal(addMark('しゃ', '゛'), 'じゃ');
+  assert.equal(addMark('ティ', '゛'), 'ディ');
+  assert.equal(addMark('ウ', '゛'), 'ヴ');
+  assert.equal(addMark('ば', '゜'), 'ぱ');
+  assert.equal(addMark('が', '゛'), 'か');
+  assert.equal(addMark('ねこ', '゛'), 'ねご');
+  assert.equal(addMark('な', '゛'), null);
+  assert.equal(addMark('か', '゜'), null);
+  assert.equal(addMark('う', '゛'), null); // ゔ is not used in hiragana here
+  assert.equal(addMark('コー', '゛'), null);
+  assert.equal(addMark('', '゛'), null);
 });
 
 test('alternate spellings are accepted', () => {

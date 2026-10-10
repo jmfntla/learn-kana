@@ -102,7 +102,7 @@ Prompt romaji follows each script: hiragana long vowels written out (`sensei` = 
 
 **Keys** convert romaji live, like a Japanese keyboard: `-` = ー, doubled consonant = っ, `nn`/`n'` = ん, `x`/`l` prefix = small kana. In katakana `ti di tu du wo wi we` give the loanword sounds (ティ, ウォ...). Tab switches script when the tag is hidden. Correct answers submit themselves.
 
-**Kana pad**: 20 consonant keys plus `small`; vowel keys show the kana they will write for the chosen consonant and script. Extra keys: ー, っ, script switch (hidden tag), delete, OK.
+**Kana pad**: one key per chart row (k s t n h m y r w) plus `small`; vowel keys write that row's kana and show it with its reading. Special spellings stay in their row: し is s + i, ち and つ are t + i and t + u, ふ is h + u; ya/yu/yo after a row write its yoon (しゃ is s + ya). There are no voiced or extended keys. A voiced kana is its root kana plus a mark, as on a Japanese phone keyboard: べ is h, e, then ゛; ぺ ends with ゜; じゃ is s, ya, ゛. Extended katakana use `small`: ティ is t, e, small, i; ファ is h, u, small, a; ヴァ is u, ゛, small, a. A mark goes on the last full-size kana written; the same mark again takes it off, the other mark swaps it (ば, ぱ), and a mark that would not make a kana is disabled. Extra keys: ー, っ, ゛, ゜, script switch (hidden tag), delete, OK.
 
 **Tiles**: the word's kana shuffled with decoys built from real slips: small/large (ッ/ツ), voiced/unvoiced (ハ/パ), ー vs a vowel, lookalikes (シ/ツ), the other script when the tag is hidden.
 
