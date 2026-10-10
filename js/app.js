@@ -1,4 +1,4 @@
-import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript } from './data.js';
+import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark } from './data.js';
 import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
 import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX } from './engine.js';
 import * as store from './store.js';
@@ -638,6 +638,7 @@ function nextCard() {
     renderBoard(card);
   } else if (run.input === 'rows') {
     run.rowPick = null;
+    run.rowStage = null;
     renderRowPicker(card);
   } else {
     renderChoices();
@@ -909,8 +910,16 @@ function renderBoard(card) {
 }
 
 // Row, then kana: first tap picks the row, the second picks the kana in it.
+// Voiced rows have no keys of their own: べ is the h- row, へ, then ゛.
 function rowPickerRows(card) {
-  return boardGroups(card).flatMap(g => groupRows(card.script, g));
+  const rows = boardGroups(card).flatMap(g => groupRows(card.script, g));
+  return [...new Set(rows.map(r => (MARKED_ROWS[r] ? MARKED_ROWS[r][0] : r)))];
+}
+
+// Marks the root row can take, limited to the voiced rows in play.
+function rowMarks(card, rowId) {
+  const inPlay = new Set(boardGroups(card).flatMap(g => groupRows(card.script, g)));
+  return [DAKUTEN, HANDAKUTEN].filter(m => Object.entries(MARKED_ROWS).some(([r, [root, mark]]) => root === rowId && mark === m && inPlay.has(r)));
 }
 
 function renderRowPicker(card) {
@@ -930,18 +939,35 @@ function renderRowPicker(card) {
     return;
   }
   const cells = rowCells(run.rowPick, card.script).filter(Boolean);
-  el.innerHTML = `<div class="rp-kana" style="--n:${cells.length}">${cells.map(c => `<button type="button" class="bk" data-id="${esc(c.id)}">${c.kana}</button>`).join('')}</div>
-    <button type="button" class="rp-back" data-back><svg><use href="#i-back"/></svg><span>${esc(ROW_META.get(run.rowPick).label)} row</span></button>`;
+  const marks = rowMarks(card, run.rowPick);
+  const off = run.rowStage ? '' : ' disabled';
+  const markBar = marks.length
+    ? `<div class="rp-marks" style="--n:${marks.length + 1}">${marks.map(m => `<button type="button" class="rp-mark" data-mark="${m}" aria-label="${m}"${off}><svg><use href="#${m === DAKUTEN ? 'i-dakuten' : 'i-handakuten'}"/></svg></button>`).join('')}<button type="button" class="rp-enter" data-enter${off}>Enter</button></div>`
+    : '';
+  el.innerHTML = `<div class="rp-kana" style="--n:${cells.length}">${cells.map(c => `<button type="button" class="bk${c.id === run.rowStage ? ' sel' : ''}" data-id="${esc(c.id)}">${c.kana}</button>`).join('')}</div>
+    ${markBar}<button type="button" class="rp-back" data-back><svg><use href="#i-back"/></svg><span>${esc(ROW_META.get(run.rowPick).label)} row</span></button>`;
+}
+
+// ぢ and じ both read "ji": either counts for the prompt "ji".
+function answerRowKana(item) {
+  run.rowStage = null;
+  answer(item.id === run.card.id || item.romaji === run.card.romaji, item.kana);
 }
 
 function markRowPicker(given) {
   const card = run.card;
-  run.rowPick = card.row;
+  const want = markRoot(card);
+  const got = given && BY_KANA.get(given) ? markRoot(BY_KANA.get(given)) : null;
+  run.rowPick = want.root.row;
+  run.rowStage = null;
   renderRowPicker(card);
   $$('#board .bk[data-id]').forEach(b => {
-    const it = BY_ID.get(b.dataset.id);
-    if (it.id === card.id) b.classList.add('right');
-    else if (given && it.kana === given) b.classList.add('wrong');
+    if (b.dataset.id === want.root.id) b.classList.add('right');
+    else if (got && b.dataset.id === got.root.id) b.classList.add('wrong');
+  });
+  $$('#board .rp-mark').forEach(b => {
+    if (b.dataset.mark === want.mark) b.classList.add('right');
+    else if (got && b.dataset.mark === got.mark) b.classList.add('wrong');
   });
 }
 
@@ -951,6 +977,7 @@ $('#board').addEventListener('click', e => {
   if (b.dataset.row || b.dataset.back !== undefined) {
     if (run.locked) return;
     run.rowPick = b.dataset.row || null;
+    run.rowStage = null;
     return renderRowPicker(run.card);
   }
   if (b.dataset.g) {
@@ -958,7 +985,21 @@ $('#board').addEventListener('click', e => {
     run.boardTab = b.dataset.g;
     return renderBoard(run.card);
   }
-  if (skipHold() || run.locked || !b.dataset.id) return;
+  if (skipHold() || run.locked) return;
+  if (run.input === 'rows') {
+    const staged = run.rowStage && BY_ID.get(run.rowStage);
+    if (b.dataset.mark && staged) return answerRowKana(withMark(staged, b.dataset.mark));
+    if (b.dataset.enter !== undefined && staged) return answerRowKana(staged);
+    if (!b.dataset.id) return;
+    const item = BY_ID.get(b.dataset.id);
+    // A kana that can take a mark waits for one; tapping it again, or Enter, sends it plain.
+    if (rowMarks(run.card, run.rowPick).length && item.id !== run.rowStage) {
+      run.rowStage = item.id;
+      return renderRowPicker(run.card);
+    }
+    return answerRowKana(item);
+  }
+  if (!b.dataset.id) return;
   const item = BY_ID.get(b.dataset.id);
   // ぢ and じ both read "ji": either counts for the prompt "ji".
   answer(item.id === run.card.id || item.romaji === run.card.romaji, item.kana);
@@ -1030,6 +1071,10 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' && (!typing || !$('#type-in').value)) {
     e.preventDefault();
     return answer(false, null);
+  }
+  if (run.input === 'rows' && e.key === 'Enter' && run.rowStage) {
+    e.preventDefault();
+    return answerRowKana(BY_ID.get(run.rowStage));
   }
   if (run.input === 'choice' && /^[1-4]$/.test(e.key)) {
     e.preventDefault();

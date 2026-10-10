@@ -714,9 +714,22 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .rp-row span { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
 .rp-kana { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 .rp-kana .bk { height: 92px; font-size: 40px; border-radius: 14px; }
+.rp-kana .bk.sel { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.rp-marks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.rp-mark, .rp-enter { height: 58px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); touch-action: manipulation; transition: transform .08s, border-color .1s, opacity .1s; min-width: 0; }
+.rp-mark { display: grid; place-items: center; }
+.rp-mark svg { width: 34px; height: 34px; }
+.rp-enter { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.rp-mark:active, .rp-enter:active { transform: scale(.95); }
+.rp-mark:disabled, .rp-enter:disabled { opacity: .35; }
+.rp-mark.right { background: var(--ink); color: var(--on-ink); border-color: var(--ink); opacity: 1; }
+.rp-mark.wrong { border-color: var(--seal); color: var(--seal); box-shadow: inset 0 0 0 1px var(--seal); opacity: 1; }
 .rp-back { display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; border-radius: 12px; background: var(--raise); font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
 .rp-back svg { width: 16px; height: 16px; }
 .dp small { font-family: var(--mono); font-size: 10px; opacity: .6; }
+.dp.dmark { display: inline-grid; place-items: center; padding: 3px 8px; }
+.dp.dmark .dmk { width: 22px; height: 22px; }
+.sline .dmk { width: 1.3em; height: 1.3em; vertical-align: -.35em; }
 @media (max-width: 640px) {
   .rp-rows { gap: 5px; }
   .rp-row { height: 54px; }
@@ -727,6 +740,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 @media (hover: hover) {
   .bk:hover { border-color: var(--ink); }
   .rp-row:hover { border-color: var(--ink); }
+  .rp-mark:not(:disabled):hover, .rp-enter:not(:disabled):hover { border-color: var(--ink); }
   .ch:hover { border-color: var(--ink); }
   .pk.v:hover { border-color: var(--ink); }
   .kcell:hover { border-color: var(--ink); }
