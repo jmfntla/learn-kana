@@ -668,3 +668,24 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .res-actions .go { grid-column: 1 / -1; }
   .sp-preview { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Full-chart answer board (romaji -> kana) -------------------------- */
+.input-zone.wide { max-width: 860px; }
+.board { display: grid; gap: 10px; }
+.btabs { width: 100%; }
+.btabs button { font-size: 13px; padding: 7px 6px; }
+.bgrid { display: grid; grid-auto-flow: column; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); gap: 4px; }
+.bgrid.flat { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); grid-template-rows: none; }
+.bk { height: 50px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); font-family: var(--kana); font-weight: 700; font-size: 22px; display: grid; place-items: center; touch-action: manipulation; transition: background .1s, border-color .1s, transform .08s; min-width: 0; }
+.bk:hover { border-color: var(--ink); }
+.bk:active { transform: scale(.94); }
+.bk.gap { background: transparent; border-color: transparent; pointer-events: none; }
+.bk.right { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.bk.wrong { border-color: var(--seal); color: var(--seal); box-shadow: inset 0 0 0 1px var(--seal); }
+.dtile.dwrong { border-color: var(--seal); color: var(--seal); }
+@media (max-width: 640px) {
+  .bgrid { gap: 3px; }
+  .bk { height: 42px; font-size: 17px; border-radius: 7px; }
+  .bgrid.flat { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+  .btabs button { font-size: 11.5px; padding: 6px 2px; }
+}

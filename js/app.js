@@ -157,7 +157,7 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
 
 function effectiveInput() {
   if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
-  if (S.mode === 'reverse') return 'choice';
+  if (S.mode === 'reverse') return S.reverseInput === 'pick' ? 'choice' : 'board';
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
   if (S.mode === 'words' && input === 'choice') input = coarse.matches ? 'pad' : 'type';
   return input;
@@ -167,6 +167,7 @@ function bindSeg(id, key, parse = v => v) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
+    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = b.dataset.v === 'choice' ? 'pick' : 'board';
     else S[key] = parse(b.dataset.v);
     store.save();
     if (key === 'mode') renderDrill();
@@ -212,11 +213,15 @@ function renderLaunch() {
   markSeg('opt-order', S.order);
   const input = effectiveInput();
   const spell = S.mode === 'spell';
-  markSeg('opt-input', input === 'tiles' ? 'choice' : input);
-  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' } : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
+  const reverse = S.mode === 'reverse';
+  markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input);
+  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
+    : reverse ? { type: 'Full chart', pad: 'Pad', choice: 'Pick 4' }
+      : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
     b.textContent = inLabels[b.dataset.v];
-    b.disabled = (S.mode === 'reverse' && b.dataset.v !== 'choice') || (S.mode === 'words' && b.dataset.v === 'choice');
+    b.hidden = reverse && b.dataset.v === 'pad';
+    b.disabled = S.mode === 'words' && b.dataset.v === 'choice';
   });
   $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
 
@@ -242,7 +247,7 @@ function renderLaunch() {
   prev.classList.toggle('wordy', spell);
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
   const modeTag = { recall: 'あ→a', reverse: 'a→あ', words: 'ねこ', spell: 'a→カナ' }[S.mode];
-  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: 'Pick', tiles: 'Tiles' }[input];
+  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
@@ -362,7 +367,7 @@ function startRun(over = {}) {
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
   };
-  const input = mode === 'reverse' ? 'choice' : (over.input || effectiveInput());
+  const input = over.input || (mode === 'reverse' ? (S.reverseInput === 'pick' ? 'choice' : 'board') : effectiveInput());
   if (!over.skipTips) {
     const topics = [mode, inputTopic(mode, input)].filter(t => !data.tips[t]);
     if (topics.length) return showTutorial(topics, () => startRun({ ...over, skipTips: true }));
@@ -401,6 +406,8 @@ function startRun(over = {}) {
   $('#kpad').hidden = !sp || run.input !== 'pad';
   $('#tiles').hidden = !sp || run.input !== 'tiles';
   $('#choices').hidden = run.input !== 'choice';
+  $('#board').hidden = run.input !== 'board';
+  $('#input-zone').classList.toggle('wide', run.input === 'board');
   $('#foot-choice').hidden = run.input !== 'choice';
   $('#sp-tag-run').hidden = !sp;
   $('#sp-out').hidden = !sp;
@@ -414,7 +421,7 @@ function startRun(over = {}) {
 
 function inputTopic(mode, input) {
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
-  return { type: 'keys', pad: 'pad', choice: 'pick' }[input] || 'keys';
+  return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board' }[input] || 'keys';
 }
 
 function buildPadLayout(session) {
@@ -490,6 +497,8 @@ function nextCard() {
     inp.focus({ preventScroll: true });
   } else if (run.input === 'pad') {
     renderPadKeys();
+  } else if (run.input === 'board') {
+    renderBoard(card);
   } else {
     renderChoices();
   }
@@ -561,6 +570,7 @@ function answer(correct, given, timedOut = false) {
   }
   if (card.gloss) $('#gloss').textContent = card.gloss;
   if (run.input === 'choice') markChoices(given);
+  if (run.input === 'board') markBoard(given);
   if (S.speak) speak(card.kana);
 
   const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0);
@@ -705,6 +715,82 @@ function renderChoices() {
     b.innerHTML = `<kbd>${i + 1}</kbd>${esc(run.mode === 'reverse' ? o.kana : o.romaji)}`;
     b.addEventListener('click', () => pickChoice(i));
     el.appendChild(b);
+  });
+}
+
+// Full chart: every kana of the card's script in the groups being drilled,
+// laid out like the chart (one column per consonant row). Base is always in.
+const BOARD_LAYOUT = {
+  gojuon: { pos: { y: [0, 2, 4], w: [0, 4], nn: [0] } },
+  dakuten: {},
+  yoon: { rows3: true },
+  'yoon-d': { rows3: true },
+};
+
+function boardGroups(card) {
+  const inPlay = new Set(run.session.deck.filter(i => i.script === card.script).map(i => i.group));
+  inPlay.add('gojuon');
+  return GROUPS.map(g => g.id).filter(g => inPlay.has(g) && rowsForScript(card.script).some(r => ROW_META.get(r).group === g));
+}
+
+function boardGroupHtml(script, group) {
+  const rows = groupRows(script, group);
+  const layout = BOARD_LAYOUT[group];
+  if (!layout) {
+    // Small, extended, archaic: a plain grid in chart order.
+    const items = rows.flatMap(r => rowCells(r, script).filter(Boolean));
+    return `<div class="bgrid flat">${items.map(i => `<button type="button" class="bk" data-id="${esc(i.id)}">${i.kana}</button>`).join('')}</div>`;
+  }
+  const depth = layout.rows3 ? 3 : 5;
+  let html = `<div class="bgrid" style="--cols:${rows.length};--rows:${depth}">`;
+  for (const rowId of rows) {
+    const cells = rowCells(rowId, script);
+    const pos = (layout.pos && layout.pos[rowId]) || cells.map((_, i) => i);
+    for (let v = 0; v < depth; v += 1) {
+      const c = cells[pos.indexOf(v)] || null;
+      html += c ? `<button type="button" class="bk" data-id="${esc(c.id)}">${c.kana}</button>` : '<span class="bk gap"></span>';
+    }
+  }
+  return `${html}</div>`;
+}
+
+function renderBoard(card) {
+  const groups = boardGroups(card);
+  const el = $('#board');
+  const tab = run.boardTab && groups.includes(run.boardTab) && run.boardScript === card.script ? run.boardTab : 'gojuon';
+  run.boardTab = tab;
+  run.boardScript = card.script;
+  const tabs = groups.length > 1
+    ? `<div class="btabs seg">${groups.map(g => `<button type="button" data-g="${g}" class="${g === tab ? 'on' : ''}">${esc(GROUPS.find(x => x.id === g).label)}</button>`).join('')}</div>`
+    : '';
+  el.innerHTML = `${tabs}${boardGroupHtml(card.script, tab)}`;
+}
+
+$('#board').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.g) {
+    if (run.locked) return;
+    run.boardTab = b.dataset.g;
+    return renderBoard(run.card);
+  }
+  if (skipHold() || run.locked || !b.dataset.id) return;
+  const item = BY_ID.get(b.dataset.id);
+  // ぢ and じ both read "ji": either counts for the prompt "ji".
+  answer(item.id === run.card.id || item.romaji === run.card.romaji, item.kana);
+});
+
+function markBoard(given) {
+  const card = run.card;
+  if (run.boardTab !== card.group) {
+    // Show the answer even when it sits on another tab.
+    run.boardTab = card.group;
+    renderBoard(card);
+  }
+  $$('#board .bk[data-id]').forEach(b => {
+    const it = BY_ID.get(b.dataset.id);
+    if (it.id === card.id) b.classList.add('right');
+    else if (given && it.kana === given) b.classList.add('wrong');
   });
 }
 

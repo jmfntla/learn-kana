@@ -31,8 +31,8 @@ export const TOPICS = {
   reverse: {
     title: 'a → あ',
     steps: [
-      [row(ro('nu'), ar, `<span class="dtile jp">め</span>`, `<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp">ね</span>`), 'Pick the kana for the reading'],
-      [row(k('1'), k('2'), k('3'), k('4')), 'Number keys pick on desktop'],
+      [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
+      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Full chart by default; Pick 4 is the easier setting'],
     ],
   },
   words: {
@@ -69,6 +69,14 @@ export const TOPICS = {
       [row(p('ki'), ar, ro('ki')), 'Tap the syllable to answer'],
       [row(p('a'), p('i'), p('u'), p('e'), p('o'), p('n')), 'Vowels and ん are one tap'],
       [row(on('sh'), p('i'), ar, ro('shi')), 'Keys use real spellings: sh, ch, ts, f'],
+    ],
+  },
+  board: {
+    title: 'Full chart',
+    steps: [
+      [row(ro('nu'), ar, `<span class="dtile jp">な</span>`, `<span class="dtile jp">に</span>`, `<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp">ね</span>`, `<span class="dtile jp">の</span>`), 'Find the kana anywhere on the chart'],
+      [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Tabs switch groups when more than the base is in play'],
+      [row(`<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp dwrong">め</span>`), 'A miss lights up the right kana and your pick'],
     ],
   },
   pick: {
@@ -133,7 +141,7 @@ export const TOPICS = {
   },
 };
 
-export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
+export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'board', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
 
 export function renderTopic(id) {
   const t = TOPICS[id];

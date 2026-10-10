@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   spellExt: 'include', // off | include | only
   spellSource: 'all', // all | misses
   spellInput: 'auto', // auto | type | pad | tiles
+  reverseInput: 'board', // board (full chart) | pick (4 options)
 };
 
 const DEFAULT = () => ({

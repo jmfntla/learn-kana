@@ -41,7 +41,7 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Mode | Prompt | Answer inputs |
 | --- | --- | --- |
 | Recall | kana | Keys, Pad, Pick |
-| Reverse | romaji | Pick (kana tiles) |
+| Reverse | romaji | Full chart (default), Pick 4 |
 | Words | kana word | Keys, Pad |
 | Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
 
@@ -67,8 +67,11 @@ Two taps per syllable, no phone keyboard.
 * Words mode adds a long-mark key and delete; syllables append until the word is complete, and the first impossible syllable counts as a miss.
 * A physical keyboard still works with the pad showing.
 
+### Full chart (romaji to kana)
+Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. `ぢ`/`じ` both count for "ji".
+
 ### Pick
-Four options. Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.
+Four options (optional easier setting for romaji to kana). Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.
 
 ## 4b. Spell mode
 
