@@ -218,3 +218,26 @@ export function confusionKey(a, b) {
 export function kanaItem(kana) {
   return BY_KANA.get(kana) || null;
 }
+
+// ---- Write -----------------------------------------------------------------
+// Each kana is practised at the stage its writing level calls for: traced
+// while new, then stroke by stroke, then from memory.
+
+export function stageFor(stat) {
+  const box = stat ? stat.box : 0;
+  return box === 0 ? 'trace' : box <= 2 ? 'guided' : 'recall';
+}
+
+// Other kana that answer the same prompt: ぢ and じ both read "ji"; heard
+// rather than read, を is お. A twin prompt (ア for あ) has one answer.
+export function writeAccepts(item, prompt) {
+  if (prompt === 'twin') return [];
+  const same = ITEMS.filter(i => i.script === item.script && i.id !== item.id && [...i.kana].length === [...item.kana].length);
+  const fits = prompt === 'sound' ? i => i.accept.some(a => item.accept.includes(a)) : i => i.romaji === item.romaji;
+  return same.filter(fits).map(i => i.kana);
+}
+
+// Writing time scaled to a two-second card: more strokes, more time.
+export function writeMs(ms, strokes) {
+  return Math.round((ms * 2500) / (1500 + 900 * strokes));
+}

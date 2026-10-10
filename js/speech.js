@@ -9,6 +9,8 @@ function pickVoice() {
     || null;
 }
 
+export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+
 export function primeVoices() {
   if (!('speechSynthesis' in window)) return;
   pickVoice();

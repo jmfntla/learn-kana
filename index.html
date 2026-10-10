@@ -29,6 +29,7 @@
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.05" fill="currentColor"/></symbol>
     <symbol id="i-dakuten" viewBox="0 0 24 24"><path d="M8 6.5l2.6 6M13.6 5.5l2.6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-handakuten" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.6" cy="6.4" r="2.1" fill="currentColor"/></symbol>
     <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></symbol>
   </defs>
 </svg>
@@ -121,6 +122,31 @@
             <button type="button" data-v="type">Keys</button>
             <button type="button" data-v="pad">Pad</button>
             <button type="button" data-v="choice">Pick</button>
+            <button type="button" data-v="draw">Draw</button>
+          </div>
+        </div>
+        <div class="field" id="field-stage" hidden>
+          <span class="lbl">Stage</span>
+          <div class="seg" id="opt-stage">
+            <button type="button" data-v="smart">Smart</button>
+            <button type="button" data-v="trace">Trace</button>
+            <button type="button" data-v="guided">Guided</button>
+            <button type="button" data-v="recall">Recall</button>
+          </div>
+        </div>
+        <div class="field" id="field-prompt" hidden>
+          <span class="lbl">Prompt</span>
+          <div class="seg" id="opt-prompt">
+            <button type="button" data-v="romaji" class="mono">ka</button>
+            <button type="button" data-v="sound" aria-label="Sound"><svg><use href="#i-sound"/></svg></button>
+            <button type="button" data-v="twin" class="jp" id="opt-twin">カ</button>
+          </div>
+        </div>
+        <div class="field" id="field-draworder" hidden>
+          <span class="lbl">Stroke order</span>
+          <div class="seg" id="opt-draworder">
+            <button type="button" data-v="strict">Strict</button>
+            <button type="button" data-v="shape">Shape only</button>
           </div>
         </div>
         <div class="field">
@@ -170,6 +196,10 @@
         <button type="button" data-v="textbook" class="f-textbook">あ</button>
         <button type="button" data-v="round" class="f-round">あ</button>
       </div>
+      <div class="seg" id="chart-view" aria-label="Chart view">
+        <button type="button" data-v="font">Font</button>
+        <button type="button" data-v="strokes">Strokes</button>
+      </div>
     </div>
     <div class="chart" id="chart"></div>
   </main>
@@ -188,6 +218,10 @@
     <section class="panel">
       <h2>Spelling mistakes</h2>
       <div id="mist" class="mist"></div>
+    </section>
+    <section class="panel">
+      <h2>Writing mistakes</h2>
+      <div id="wmist" class="mist"></div>
     </section>
     <div class="split">
       <section class="panel">
@@ -235,6 +269,7 @@
     <div class="board" id="board" hidden></div>
     <div class="kpad" id="kpad" hidden></div>
     <div class="tiles" id="tiles" hidden></div>
+    <div class="wpad" id="wpad" hidden></div>
   </div>
   <div class="run-foot">
     <span><kbd>Space</kbd> reveal</span><span><kbd>Esc</kbd> end</span><span id="foot-choice" hidden><kbd>1</kbd>-<kbd>4</kbd> pick</span>

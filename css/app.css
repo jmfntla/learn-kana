@@ -563,7 +563,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .script-tog.kata { background: var(--ink); color: var(--on-ink); }
 
 .kpad { display: grid; gap: 6px; }
-.kp-on { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 5px; }
+.kp-on { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
 .kp-nu { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
 .kp-fn { display: flex; gap: 5px; }
 .kp-fn .pk { flex: 1; }
@@ -573,6 +573,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .kpad .pk.v b { font-family: var(--kana); font-size: 20px; line-height: 1.1; font-weight: 700; }
 .kpad .pk.v span { font-family: var(--mono); font-size: 10px; opacity: .55; }
 .kpad .pk.fn { height: 46px; font-size: 17px; background: var(--raise); border-color: transparent; color: var(--ink); }
+.kpad .pk.mk svg { width: 24px; height: 24px; }
 .kpad .pk.tog b { font-weight: 700; color: var(--ink); }
 .kpad .pk.tog { color: var(--muted); font-size: 15px; }
 .kpad .pk.ok { background: var(--go-fill); color: var(--on-ink); font-family: var(--ui); font-weight: 700; font-size: 15px; flex: 1.6; }
@@ -653,7 +654,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .sp-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .kp-on { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .kp-on { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .kp-nu { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .kpad .pk { height: 38px; font-size: 13px; }
   .kpad .pk.v { height: 48px; }
@@ -831,3 +832,123 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
    characters are not used anywhere in the UI (CLAUDE.md, rule 1). */
 .to { display: inline-block; position: relative; width: .95em; height: 1.5px; margin: 0 .45em; vertical-align: middle; background: currentColor; opacity: .45; border-radius: 1px; }
 .to::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: currentColor; }
+
+/* ---- Stroke drawings (KanjiVG centrelines) ------------------------------ */
+.sv { display: block; width: 100%; height: auto; color: var(--ink); overflow: visible; }
+.sv path { fill: none; stroke: currentColor; stroke-width: var(--sw, 5.5); stroke-linecap: round; stroke-linejoin: round; }
+.sv .sd { fill: currentColor; }
+.sv .sn { font-family: var(--mono); font-size: 9px; fill: var(--muted); text-anchor: middle; }
+.sv-ghost path { stroke: var(--line-2); }
+.sv-guide rect { fill: none; stroke: var(--line); stroke-width: .8; }
+.sv-guide line { stroke: var(--line-2); stroke-width: .6; stroke-dasharray: 2 2.6; }
+.sv-frame .past { stroke: var(--muted); opacity: .4; }
+/* Strokes draw themselves in order; hidden (cap dot included) until their turn. */
+.sv-anim .st { stroke-dasharray: 1 1; animation: sv-draw var(--dur) var(--del) cubic-bezier(.45, 0, .35, 1) both; }
+.sv-anim .sd, .sv-anim .sn { animation: sv-in .12s var(--del) both; }
+@keyframes sv-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes sv-in { from { opacity: 0; } }
+
+.strokes-blk { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 20px; }
+.sv-stage { position: relative; display: block; padding: 8px; border-radius: 14px; background: var(--raise); --sw: 4.6; }
+.sv-stage .sv-anim { width: 100%; }
+.sv-replay { position: absolute; right: 8px; bottom: 8px; width: 18px; height: 18px; color: var(--muted); }
+@media (hover: hover) { .sv-stage:hover .sv-replay { color: var(--ink); } }
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; --sw: 7; }
+.frames .sv { padding: 4px; border-radius: 8px; background: var(--raise); }
+
+.chart.strokes .kcell .sv { width: clamp(36px, 10vw, 56px); --sw: 7; }
+.chart.strokes .cols3 .kcell .sv, .chart.strokes .cols4 .kcell .sv { width: clamp(60px, 16vw, 92px); }
+.strokes-blk.multi { grid-template-columns: minmax(0, 1fr); }
+.strokes-blk.multi .sv-stage { width: min(100%, 340px); }
+.strokes-blk.multi .frames { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+@media (max-width: 640px) {
+  .strokes-blk { grid-template-columns: 132px minmax(0, 1fr); gap: 12px; }
+  .frames { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+}
+.dsv { display: inline-block; width: 40px; --sw: 6; }
+.dsv .sv-guide rect { stroke: var(--line-2); }
+
+/* ---- Writing surface ---------------------------------------------------- */
+.writer { display: grid; gap: 10px; justify-items: center; width: 100%; }
+.w-cells { display: flex; gap: 6px; justify-content: center; }
+.w-cell { width: 48px; padding: 3px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); --sw: 7; }
+.w-cell.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.w-box { width: min(100%, var(--wbox, 340px)); aspect-ratio: 1; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--shadow); overflow: hidden; }
+.w-pad { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; --sw: 5; }
+.w-pad .sv-guide rect { stroke: none; }
+.w-ink path { stroke: var(--ink); transition: opacity .35s, stroke .15s; }
+.w-ink path.bad { stroke: var(--seal); }
+.w-ink path.gone { opacity: 0; }
+.w-ink.dim path { opacity: .28; }
+.w-ink.dim path.bad { opacity: .6; }
+.w-model .sv-ghost path { stroke: var(--muted); opacity: .3; }
+.w-start { fill: var(--ink); opacity: .55; animation: w-pulse 1.2s ease-in-out infinite; }
+@keyframes w-pulse { 50% { opacity: .15; } }
+.w-hint .st { stroke: var(--muted); opacity: .6; }
+.w-n { font-family: var(--mono); font-size: 8px; fill: var(--muted); }
+.w-n.bad { fill: var(--seal); }
+.w-should { fill: var(--seal); }
+.w-keys { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; width: min(100%, var(--wbox, 340px)); }
+.w-keys .pk { height: 46px; font-family: var(--ui); font-weight: 600; font-size: 14px; background: var(--raise); border-color: transparent; color: var(--ink); }
+.w-keys .pk.ok { background: var(--go-fill); color: var(--on-ink); }
+.w-keys .pk[hidden] { display: none; }
+.writer[data-stage="trace"] .w-keys, .writer[data-stage="guided"] .w-keys { grid-template-columns: 1fr 1fr; }
+.writer.done .w-keys .pk { opacity: .45; }
+.strokes-r { display: grid; gap: 10px; align-content: start; }
+.d-write { padding: 11px 14px; }
+.practice-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-right: 40px; }
+.practice-head .back-modes .jp { font-family: var(--kana); font-size: 17px; font-weight: 700; }
+.practice-head .seg { flex: 1; min-width: 220px; }
+.practice-prompt { text-align: center; font-family: var(--mono); font-size: 30px; font-weight: 300; letter-spacing: -.02em; margin-bottom: 10px; }
+#p-writer { --wbox: 320px; }
+
+/* ---- Write drill ---------------------------------------------------------- */
+.run.writing .stage { gap: 4px; padding-block: 2px 0; }
+.run.writing .glyph.roma { font-size: clamp(44px, min(13vw, 9vh), 88px); }
+.run.writing .glyph.twin { font-size: clamp(56px, min(16vw, 11vh), 112px); }
+.glyph.heard { background: none; color: var(--ink); padding: 0; margin: 0; }
+.glyph .say { width: clamp(64px, 10vh, 88px); height: clamp(64px, 10vh, 88px); border-radius: 99px; background: var(--raise); display: grid; place-items: center; color: var(--ink); }
+.glyph .say svg { width: 44%; height: 44%; }
+@media (hover: hover) { .glyph .say:hover { background: var(--line); } }
+.run.writing .answer { min-height: 30px; }
+.w-line { display: flex; align-items: center; justify-content: center; gap: 12px; font-family: var(--mono); font-size: 18px; flex-wrap: wrap; }
+.w-key { font-family: var(--kana); font-weight: 700; font-size: 28px; line-height: 1; padding: 3px 8px; border-radius: 8px; }
+.answer .you.jp { font-family: var(--kana); font-size: 20px; text-decoration-thickness: 2px; }
+#wpad { --wbox: min(80vw, 42vh, 360px); }
+.run.writing .input-zone { padding-bottom: 14px; }
+.run.writing .run-foot { display: none; }
+
+.mode-cards .mcard:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 150px; }
+.mc-sv { display: inline-block; width: 1.9em; vertical-align: middle; margin: -.6em 0 -.5em; --sw: 7; }
+.mcard.on .mc-sv .sv { color: var(--on-ink); }
+.seg button.mono { font-family: var(--mono); font-size: 13px; }
+#opt-prompt svg { width: 17px; height: 17px; }
+#opt-prompt .jp { font-family: var(--kana); font-weight: 700; font-size: 16px; }
+.credit { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 640px) {
+  .mode-cards .mcard:last-child:nth-child(odd) { min-height: 112px; }
+}
+.setup-mode .mc-sv, .md-head .mc-sv { width: 1.6em; margin: -.4em 0 -.3em; }
+.setup-mode span { padding-block: .3em; }
+.run.writing .glyph.spell { font-size: clamp(32px, min(9vw, 7vh), 64px); }
+.run.writing.spelling .stage { gap: 6px; }
+/* Up to seven boxes (オーストラリア) share one row; they shrink before wrapping. */
+.w-cells { width: min(100%, var(--wbox, 340px)); }
+.w-cell { flex: 1 1 0; max-width: 48px; min-width: 0; }
+/* Four answer inputs (Find, Spell): two by two, so long labels fit. */
+.seg.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---- Handwriting recorder (dev only, ?record) --------------------------- */
+.rec { position: fixed; inset: 0; z-index: 90; overflow-y: auto; background: var(--bg); display: grid; align-content: start; justify-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) var(--gutter) 24px; }
+.rec-top { display: flex; align-items: center; gap: 12px; width: min(100%, 360px); }
+.rec-n { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.rec-n b { color: var(--ink); font-weight: 500; }
+.rec-top .ghost { padding: 9px 14px; }
+.rec > .seg { width: min(100%, 360px); }
+.rec .seg button { padding: 8px 6px; font-size: 13px; }
+.rec-prompt { display: flex; align-items: baseline; gap: 12px; }
+.rec-prompt b { font-family: var(--kana); font-size: 56px; line-height: 1.1; }
+.rec-prompt span { font-family: var(--mono); color: var(--muted); }
+#rec-writer { width: 100%; --wbox: min(86vw, 52vh, 360px); }
+.rec-skip { width: min(100%, 360px); }
+.rec-skip { font-family: var(--ui); font-weight: 600; }

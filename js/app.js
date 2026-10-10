@@ -1,14 +1,17 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark } from './data.js';
 import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
-import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX } from './engine.js';
+import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
 import * as store from './store.js';
-import { speak, primeVoices } from './speech.js';
+import { speak, primeVoices, canSpeak } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
-import { convert, settle, PAD_ONSETS, PAD_NUCLEI, padValid, toKatakana } from './ime.js';
+import { convert, settle, addMark, PAD_ONSETS, PAD_NUCLEI, padKana, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
+import { strokeSvg, strokeFrames, strokeList, totalTime } from './stroke-svg.js';
+import { createWriter } from './ink.js';
+import { startRecorder } from './recorder.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -74,13 +77,14 @@ function route() {
 window.addEventListener('hashchange', route);
 
 // ---- Drill chooser ----------------------------------------------------------
-// The four drills first, each with a short line and a live example. Picking
+// The five drills first, each with a short line and a live example. Picking
 // one opens how it works (the tutorial); confirming opens its settings.
 
 
 let chosenMode = null;
 
 function inputFor(mode) {
+  if (mode === 'write') return 'draw';
   if (mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (mode === 'reverse') return reverseInput();
   const input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -143,8 +147,9 @@ function currentPool() {
   return buildPool({ h: on.includes('h') ? sel('h') : new Set(), k: on.includes('k') ? sel('k') : new Set() });
 }
 
-function masteryPct(item) {
-  const st = data.stats[item.id];
+// Reading and writing levels are kept apart; `src` picks which.
+function masteryPct(item, src = data.stats) {
+  const st = src[item.id];
   return st ? Math.round((st.box / MAX_BOX) * 100) : 0;
 }
 
@@ -199,7 +204,7 @@ function renderPicker() {
       b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
       b.setAttribute('aria-pressed', String(chosen.has(rowId)));
       const slots = cells.map(c => c
-        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c)}%"></i></span>`
+        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, S.mode === 'write' ? data.write : data.stats)}%"></i></span>`
         : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
       b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
       b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
@@ -244,11 +249,13 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
 function reverseInput() {
   const v = S.reverseInput;
   if (v === 'pick') return 'choice';
+  if (v === 'draw') return 'draw';
   if (v === 'board' || v === 'rows') return v;
   return coarse.matches || window.innerWidth <= 640 ? 'rows' : 'board';
 }
 
 function effectiveInput() {
+  if (S.mode === 'write') return 'draw';
   if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (S.mode === 'reverse') return reverseInput();
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -260,7 +267,7 @@ function bindSeg(id, key, parse = v => v) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
-    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick' }[b.dataset.v];
+    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick', draw: 'draw' }[b.dataset.v];
     else S[key] = parse(b.dataset.v);
     store.save();
     if (key === 'mode') renderDrill();
@@ -271,6 +278,9 @@ bindSeg('opt-input', 'input');
 bindSeg('opt-timer', 'timer', Number);
 bindSeg('opt-length', 'length', Number);
 bindSeg('opt-order', 'order');
+bindSeg('opt-stage', 'writeStage');
+bindSeg('opt-prompt', 'writePrompt');
+bindSeg('opt-draworder', 'drawOrder');
 
 function markSeg(id, value) {
   $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === String(value)));
@@ -305,14 +315,28 @@ function renderLaunch() {
   const input = effectiveInput();
   const spell = S.mode === 'spell';
   const reverse = S.mode === 'reverse';
+  const write = S.mode === 'write';
+  $('#field-input').hidden = write;
+  $('#field-stage').hidden = !write;
+  $('#field-prompt').hidden = !write;
+  $('#field-draworder').hidden = !write && effectiveInput() !== 'draw';
+  markSeg('opt-stage', S.writeStage);
+  markSeg('opt-prompt', S.writePrompt);
+  markSeg('opt-draworder', S.drawOrder);
+  // Twin: the other script's kana is the prompt (カ to write か).
+  $('#opt-twin').textContent = S.scripts === 'k' ? 'か' : 'カ';
+  $('#opt-prompt [data-v="sound"]').disabled = !canSpeak();
   markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input === 'rows' ? 'pad' : input);
-  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
-    : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4' }
+  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles', draw: 'Draw' }
+    : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4', draw: 'Draw' }
       : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
-    b.textContent = inLabels[b.dataset.v];
+    b.textContent = inLabels[b.dataset.v] || '';
     b.disabled = S.mode === 'words' && b.dataset.v === 'choice';
+    // Drawing answers in kana: Find and Spell only.
+    b.hidden = b.dataset.v === 'draw' && !spell && !reverse;
   });
+  $('#opt-input').classList.toggle('four', spell || reverse);
   $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
 
   let count = pool.length;
@@ -336,15 +360,16 @@ function renderLaunch() {
   const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell || S.mode === 'words' ? 1 : 3) : [];
   prev.classList.toggle('wordy', spell || S.mode === 'words');
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
-  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell' }[S.mode];
-  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows' }[input];
+  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell', write: 'Write' }[S.mode];
+  const inTag = write ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
+    : { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows', draw: 'Draw' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
 
   const quick = $('#quick');
   quick.innerHTML = '';
-  if (spell) return;
+  if (spell || write) return;
   const weak = weakItems();
   if (weak.length >= 5) {
     const b = document.createElement('button');
@@ -485,6 +510,7 @@ const run = {
   layout: null,
   lastCfg: null,
 };
+let runWriter = null;
 
 function startRun(over = {}) {
   const mode = over.mode || S.mode;
@@ -498,8 +524,9 @@ function startRun(over = {}) {
     tag: over.tag || (S.spellScript === 'mix' ? S.spellTag : 'shown'),
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
+    stage: over.stage || null, // Write: a fixed stage for this run (mistake drills use recall)
   };
-  const input = over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
+  const input = mode === 'write' ? 'draw' : over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
   if ((mode === 'spell' || mode === 'words') && !cfg.deck.length) {
     toast('No words match those filters.');
     return;
@@ -511,7 +538,7 @@ function startRun(over = {}) {
   }
   let session;
   try {
-    session = createSession(cfg, { stats: data.stats });
+    session = createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
   } catch (e) {
     toast('No words fit that selection yet. Add more rows.');
     return;
@@ -522,7 +549,7 @@ function startRun(over = {}) {
   run.mode = cfg.mode;
   run.timer = cfg.timer;
   run.input = input;
-  run.layout = mode === 'spell' ? null : buildPadLayout(session);
+  run.layout = mode === 'spell' || mode === 'write' ? null : buildPadLayout(session);
   run.sp = { script: 'h', chunks: [], picked: [], tiles: [], onset: '', small: false, tag: cfg.tag, prompt: cfg.prompt };
   $('#result').hidden = true;
   $('#run').hidden = false;
@@ -538,9 +565,12 @@ function startRun(over = {}) {
   $('#input-zone').classList.toggle('wide', run.input === 'board');
   $('#foot-choice').hidden = run.input !== 'choice';
   $('#sp-tag-run').hidden = !sp;
-  $('#sp-out').hidden = !sp;
-  $('#script-tog').hidden = !sp || cfg.tag !== 'hidden';
+  $('#sp-out').hidden = !sp || run.input === 'draw';
+  $('#script-tog').hidden = !sp || cfg.tag !== 'hidden' || run.input === 'draw';
   $('#run').classList.toggle('spelling', sp);
+  $('#run').classList.toggle('writing', run.input === 'draw');
+  $('#wpad').hidden = run.input !== 'draw';
+  if (run.input === 'draw' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: drawDone, onLockedTap: () => skipHold() });
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
   if (run.input === 'pad' && !sp) renderPadKeys();
@@ -548,6 +578,7 @@ function startRun(over = {}) {
 }
 
 function inputTopic(mode, input) {
+  if (mode === 'write' || input === 'draw') return 'draw';
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
   return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
 }
@@ -599,10 +630,12 @@ function nextCard() {
   run.locked = false;
   run.buffer = '';
   run.onset = '';
+  run.drawRes = null;
   $('#run-i').textContent = run.session.index;
   updateSegs();
 
   if (run.mode === 'spell') return showSpellCard(card);
+  if (run.mode === 'write') return showWriteCard(card);
 
   // With both scripts in play a romaji prompt is ambiguous; say which one.
   const tag = $('#sp-tag-run');
@@ -625,6 +658,7 @@ function nextCard() {
   void g.offsetWidth;
   g.classList.add('enter');
   $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
   $('#gloss').textContent = '';
 
   if (run.input === 'type') {
@@ -640,12 +674,15 @@ function nextCard() {
     run.rowPick = null;
     run.rowStage = null;
     renderRowPicker(card);
+  } else if (run.input === 'draw') {
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept: writeAccepts(card, 'romaji') });
   } else {
     renderChoices();
   }
   run.shownAt = performance.now();
   if (run.timer) {
-    run.deadline = run.shownAt + run.timer * 1000 * (card.word ? Math.max(1.6, tokenize(card.kana).length * 0.8) : 1);
+    const drawn = run.input === 'draw' ? Math.max(1.5, strokeList(card.kana).length * 0.6) : 1;
+    run.deadline = run.shownAt + run.timer * 1000 * (card.word ? Math.max(1.6, tokenize(card.kana).length * 0.8) : drawn);
     tick();
   }
 }
@@ -667,7 +704,11 @@ function tick() {
 }
 
 function answer(correct, given, timedOut = false) {
+  // Out of time or given up while drawing: the model draws itself. (After a
+  // graded drawing the box is already locked and this does nothing.)
+  if (run.input === 'draw' && !run.locked) runWriter.reveal();
   if (run.mode === 'spell') return answerSpell(given || '', timedOut);
+  if (run.mode === 'write') return answerWrite({ correct: false, given: '', types: [], results: null }, timedOut);
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
@@ -703,8 +744,13 @@ function answer(correct, given, timedOut = false) {
       g.textContent = card.kana;
       g.classList.remove('roma');
     }
-    const you = given ? `<span class="you">${esc(given)}</span>` : '';
+    const you = given && given !== card.kana ? `<span class="you${run.input === 'draw' ? ' jp' : ''}">${esc(given)}</span>` : '';
     ans.innerHTML = `<i class="seal" aria-hidden="true"></i><span>${esc(reading)}</span>${you}<button type="button" class="snd" aria-label="Hear it"><svg><use href="#i-sound"/></svg></button>`;
+    // Drawn: name the slips, as Spell and Write do.
+    if (run.drawRes && run.drawRes.types.length) {
+      ans.className = 'answer sp-ans';
+      ans.innerHTML = `<div class="w-line">${ans.innerHTML}</div><div class="mchips">${run.drawRes.types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('')}</div>`;
+    }
     ans.querySelector('.snd').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
     if (run.input === 'type') $('#typebox').classList.add('bad');
@@ -715,7 +761,8 @@ function answer(correct, given, timedOut = false) {
   if (run.input === 'rows') markRowPicker(given);
   if (S.speak) speak(card.kana);
 
-  const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0);
+  // A drawn miss waits for the model to draw itself.
+  const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0) + (run.input === 'draw' ? totalTime(card.kana) * 1000 : 0);
   run.advanceAt = performance.now() + 250;
   run.advanceId = setTimeout(nextCard, hold);
 }
@@ -1039,6 +1086,8 @@ function markChoices(given) {
 document.addEventListener('keydown', e => {
   if (!$('#sheet').hidden) {
     if (e.key === 'Escape') closeSheet();
+    else if (sheetWriter && e.key === 'Enter') { e.preventDefault(); sheetWriter.submit(); }
+    else if (sheetWriter && e.key === 'Backspace') { e.preventDefault(); sheetWriter.undo(); }
     return;
   }
   if (e.key === '?' && !(e.target.matches && e.target.matches('input'))) {
@@ -1062,6 +1111,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') { e.preventDefault(); return quitRun(); }
   if (run.mode === 'spell') return spellKey(e);
+  if (run.mode === 'write' || run.input === 'draw') return writeKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1176,6 +1226,10 @@ function showSpellCard(card) {
     inp.focus({ preventScroll: true });
   } else if (run.input === 'pad') {
     renderKpad();
+  } else if (run.input === 'draw') {
+    // One box per kana; same-length spellings also count (ピッツァ, ピザ do not share boxes).
+    const accept = card.alts.filter(a => [...a].length === [...card.kana].length);
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept });
   } else {
     buildTiles(card);
     renderTiles();
@@ -1184,7 +1238,8 @@ function showSpellCard(card) {
   renderSpellOut();
   run.shownAt = performance.now();
   if (run.timer) {
-    run.deadline = run.shownAt + run.timer * 1000 * Math.max(2, [...card.kana].length * 0.9);
+    const per = run.input === 'draw' ? Math.max(2, strokeList(card.kana).length * 0.6) : Math.max(2, [...card.kana].length * 0.9);
+    run.deadline = run.shownAt + run.timer * 1000 * per;
     tick();
   }
 }
@@ -1239,6 +1294,7 @@ function spellSubmit() {
 }
 
 function spellKey(e) {
+  if (run.input === 'draw') return writeKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1279,25 +1335,39 @@ function spellDelete() {
   renderSpellOut();
 }
 
+// ゛ / ゜ rewrite the last kana written, so the word is kept as kana from then on.
+function spellMark(mark) {
+  const next = addMark(spellSettled(), mark);
+  if (!next) return;
+  run.sp.chunks = [...toHiragana(next)];
+  run.sp.onset = '';
+  run.sp.small = false;
+  renderKpad();
+  spellChanged();
+}
+
 // Kana pad: consonant, then a vowel key that already shows the kana it writes.
+// Voiced kana have no consonant keys: write the root kana, then ゛ or ゜.
 function renderKpad() {
   const sp = run.sp;
   const el = $('#kpad');
-  const kana = r => settle(r, sp.script);
+  const shown = h => (sp.script === 'k' ? toKatakana(h) : h);
   let html = '<div class="kp-on">';
   for (const o of PAD_ONSETS) html += `<button type="button" class="pk${sp.onset === o ? ' on' : ''}" data-o="${o}">${o}</button>`;
   html += `<button type="button" class="pk sm${sp.small ? ' on' : ''}" data-small>small</button></div><div class="kp-nu">`;
   for (const n of [...PAD_NUCLEI, 'n']) {
-    let r;
-    let ok;
-    if (n === 'n') { r = "n'"; ok = !sp.onset && !sp.small; }
-    else if (sp.small) { r = `x${n}`; ok = padValid('x', n, sp.script); }
-    else { r = sp.onset + n; ok = sp.onset ? padValid(sp.onset, n, sp.script) : padValid('', n, sp.script); }
-    html += `<button type="button" class="pk v" data-r="${r}"${ok ? '' : ' disabled'}><b class="jp">${ok ? kana(r) : ''}</b><span>${esc(n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n)}</span></button>`;
+    // Keys write kana straight from the chart; the label is its reading (し shi, ち chi).
+    const h = n === 'n' ? (sp.onset || sp.small ? null : 'ん') : padKana(sp.onset, n, sp.small);
+    const reading = h ? BY_KANA.get(h).romaji : n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n;
+    html += `<button type="button" class="pk v" data-r="${h || ''}"${h ? '' : ' disabled'}><b class="jp">${h ? shown(h) : ''}</b><span>${esc(reading)}</span></button>`;
   }
   html += '</div><div class="kp-fn">';
   html += '<button type="button" class="pk fn jp" data-r="-">ー</button>';
   html += `<button type="button" class="pk fn jp" data-r="xtsu">${sp.script === 'k' ? 'ッ' : 'っ'}</button>`;
+  const written = spellSettled();
+  for (const [m, icon] of [[DAKUTEN, 'i-dakuten'], [HANDAKUTEN, 'i-handakuten']]) {
+    html += `<button type="button" class="pk fn mk" data-mark="${m}" aria-label="${m}"${addMark(written, m) ? '' : ' disabled'}><svg><use href="#${icon}"/></svg></button>`;
+  }
   if (sp.tag === 'hidden') html += `<button type="button" class="pk fn jp tog" data-tog aria-label="Switch script">${sp.script === 'h' ? '<b>ひ</b>/カ' : 'ひ/<b>カ</b>'}</button>`;
   html += '<button type="button" class="pk fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
   html += '<button type="button" class="pk fn ok" data-ok>OK</button></div>';
@@ -1312,6 +1382,7 @@ $('#kpad').addEventListener('click', e => {
   if (b.dataset.o !== undefined) { sp.onset = sp.onset === b.dataset.o ? '' : b.dataset.o; sp.small = false; return renderKpad(); }
   if (b.dataset.small !== undefined) { sp.small = !sp.small; sp.onset = ''; return renderKpad(); }
   if (b.dataset.tog !== undefined) return toggleScript();
+  if (b.dataset.mark) return spellMark(b.dataset.mark);
   if (b.dataset.del !== undefined) return spellDelete();
   if (b.dataset.ok !== undefined) return spellSubmit();
   if (b.dataset.r) {
@@ -1390,18 +1461,22 @@ $('#tiles').addEventListener('click', e => {
 
 $('#sp-out').addEventListener('click', () => { if (!run.locked && run.input !== 'type') spellDelete(); });
 
-function answerSpell(given, timedOut = false) {
+// `drawn`: the writing box's grade when the word was written by hand. Its
+// types already name slips per box (small kana, dakuten...) plus stroke slips.
+function answerSpell(given, timedOut = false, drawn = null) {
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
   const card = run.card;
   const ms = Math.round(performance.now() - run.shownAt);
-  const correct = !!given && spellAccepts(card, given);
+  const correct = drawn ? drawn.correct : !!given && spellAccepts(card, given);
   const report = given ? diagnose(given, card.kana) : { ops: [...card.kana].map(c => ({ got: null, want: c, bad: true })), types: [] };
-  run.session.record(card, { correct, ms, given, timedOut, types: correct ? [] : report.types });
+  const types = drawn ? drawn.types : report.types;
+  run.session.record(card, { correct, ms, given, timedOut, types: correct ? [] : types });
 
-  data.stats[card.id] = grade(data.stats[card.id], { correct, ms: ms / Math.max(1, [...card.kana].length / 2), timer: run.timer });
-  if (!correct) for (const t of report.types) data.mistakes[t] = (data.mistakes[t] || 0) + 1;
+  const per = drawn ? 1500 + 900 * strokeList(card.kana).length : 2500 * Math.max(1, [...card.kana].length / 2);
+  data.stats[card.id] = grade(data.stats[card.id], { correct, ms: (ms * 2500) / per, timer: run.timer });
+  if (!correct) for (const t of types) data.mistakes[t] = (data.mistakes[t] || 0) + 1;
   if (correct && run.lastCfg.fromMisses) data.spellMisses = data.spellMisses.filter(id => id !== card.id);
   store.logDay(correct, ms);
   store.save();
@@ -1420,10 +1495,10 @@ function answerSpell(given, timedOut = false) {
     void g.offsetWidth;
     g.classList.add('shake');
     // Mark the slips inside the learner's own answer line.
-    if (given) $('#sp-out').innerHTML = report.ops.map(o => (o.got ? `<span class="${o.bad ? 'x' : ''}">${esc(o.got)}</span>` : '<span class="gap"></span>')).join('');
+    if (drawn) { /* the writing box shows the slips */ } else if (given) $('#sp-out').innerHTML = report.ops.map(o => (o.got ? `<span class="${o.bad ? 'x' : ''}">${esc(o.got)}</span>` : '<span class="gap"></span>')).join('');
     else $('#sp-out').innerHTML = '<span class="none">&middot;&middot;&middot;</span>';
     const key = `<button type="button" class="sp-key jp" aria-label="Hear ${esc(card.kana)}"><i class="seal" aria-hidden="true"></i>${report.ops.map(o => o.want ? `<span class="${o.bad ? 'k' : ''}">${esc(o.want)}</span>` : '').join('')}<svg><use href="#i-sound"/></svg></button>`;
-    const chips = report.types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    const chips = types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
     ans.innerHTML = `${key}${chips ? `<div class="mchips">${chips}</div>` : ''}`;
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
     if (run.input === 'type') $('#typebox').classList.add('bad');
@@ -1432,7 +1507,7 @@ function answerSpell(given, timedOut = false) {
   if (run.sp.prompt !== 'both') $('#gloss').textContent = run.sp.prompt === 'meaning' ? card.romaji : card.gloss;
   if (S.speak) speak(card.kana);
 
-  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600;
+  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600 + (drawn ? 1400 : 0);
   run.advanceAt = performance.now() + 300;
   run.advanceId = setTimeout(nextCard, hold);
 }
@@ -1450,6 +1525,158 @@ function featureDeck(type) {
     other: () => true,
   }[type] || (() => true);
   return base.filter(has);
+}
+
+// ---- Write run ---------------------------------------------------------------
+
+function writePrompt(card) {
+  if (S.writePrompt === 'twin') {
+    const t = twinOf(card);
+    if (t) return { kind: 'twin', text: t.kana };
+  }
+  if (S.writePrompt === 'sound' && canSpeak()) return { kind: 'sound' };
+  return { kind: 'romaji', text: card.romaji };
+}
+
+function showWriteCard(card) {
+  const p = writePrompt(card);
+  run.wprompt = p.kind;
+  run.wstage = run.lastCfg.stage || (S.writeStage === 'smart' ? stageFor(data.write[card.id]) : S.writeStage);
+  // Romaji and sound do not say which script; with both in play, the tag does.
+  const tag = $('#sp-tag-run');
+  tag.hidden = p.kind === 'twin' || new Set(run.session.deck.map(c => c.script)).size < 2;
+  if (!tag.hidden) {
+    tag.textContent = TAG[card.script];
+    tag.className = 'sp-tag jp';
+  }
+  const g = $('#glyph');
+  g.className = 'glyph';
+  if (p.kind === 'sound') {
+    g.innerHTML = '<button type="button" class="say" aria-label="Hear it again"><svg><use href="#i-sound"/></svg></button>';
+    g.classList.add('heard');
+    g.querySelector('.say').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
+    speak(card.kana);
+  } else {
+    g.textContent = p.text;
+    g.classList.add(p.kind === 'twin' ? 'twin' : 'roma');
+  }
+  void g.offsetWidth;
+  g.classList.add('enter');
+  $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
+  $('#gloss').textContent = '';
+  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', accept: writeAccepts(card, p.kind) });
+  run.shownAt = performance.now();
+  if (run.timer) {
+    run.deadline = run.shownAt + run.timer * 1000 * Math.max(1.5, strokeList(card.kana).length * 0.6);
+    tick();
+  }
+}
+
+// How far one stage can lift a kana: tracing proves less than writing from memory.
+const STAGE_CAP = { trace: 1, guided: 3, recall: MAX_BOX };
+const DRILLABLE = new Set(ITEMS.map(i => i.kana));
+
+function answerWrite(res, timedOut = false) {
+  if (run.locked) return;
+  run.locked = true;
+  cancelAnimationFrame(run.raf);
+  const card = run.card;
+  const ms = Math.round(performance.now() - run.shownAt);
+  const correct = !!res.correct;
+  const types = res.types || [];
+  // Right shape, wrong order: nothing different was written, so no "you wrote".
+  const given = (res.given || '').replace(/\?/g, '');
+  run.session.record(card, { correct, ms, given: correct || given === card.kana ? '' : given, timedOut, types: correct ? [] : types, slips: types });
+
+  const prev = data.write[card.id];
+  const stat = grade(prev, { correct, ms: writeMs(ms, strokeList(card.kana).length), timer: run.timer });
+  stat.box = Math.min(stat.box, Math.max(prev ? prev.box : 0, STAGE_CAP[run.wstage]));
+  stat.slips = { ...(prev && prev.slips) };
+  for (const t of types) stat.slips[t] = (stat.slips[t] || 0) + 1;
+  data.write[card.id] = stat;
+  if (!correct) for (const t of types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
+  // A different kana written in the same script is a mix-up, as in reading.
+  for (const r of res.results || []) {
+    if (r.got && r.got !== r.want && DRILLABLE.has(r.got) && DRILLABLE.has(r.want) && toHiragana(r.got) !== toHiragana(r.want)) {
+      const k = confusionKey(r.want, r.got);
+      data.confusions[k] = (data.confusions[k] || 0) + 1;
+    }
+  }
+  store.logDay(correct, ms);
+  store.save();
+  updateSegs();
+
+  const g = $('#glyph');
+  const ans = $('#answer');
+  ans.className = 'answer sp-ans';
+  if (correct) {
+    g.classList.add('ok');
+    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(card.kana)}</span><span>${esc(card.romaji)}</span></div>`;
+  } else {
+    g.classList.remove('enter');
+    void g.offsetWidth;
+    g.classList.add('shake');
+    const given = (res.given || '').includes('?') ? '' : res.given;
+    const you = given && given !== card.kana ? `<span class="you jp">${esc(given)}</span>` : '';
+    const chips = types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    ans.innerHTML = `<div class="w-line"><i class="seal" aria-hidden="true"></i><button type="button" class="w-key jp" aria-label="Hear ${esc(card.kana)}">${esc(card.kana)}</button><span>${esc(card.romaji)}</span>${you}</div>${chips ? `<div class="mchips">${chips}</div>` : ''}`;
+    ans.querySelector('.w-key').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
+    if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
+  }
+  if (S.speak) speak(card.kana);
+  // A miss waits for the model to finish drawing itself.
+  const hold = correct ? S.autoAdvance + 350 : S.revealHold + 600 + totalTime(card.kana) * 1000;
+  run.advanceAt = performance.now() + 300;
+  run.advanceId = setTimeout(nextCard, hold);
+}
+
+// The writing box finished an answer: route it to the drill in play.
+function drawDone(res) {
+  if (run.mode === 'write') return answerWrite(res);
+  noteWriting(res);
+  const given = (res.given || '').replace(/\?/g, '');
+  if (run.mode === 'spell') return answerSpell(given, false, res);
+  run.drawRes = res;
+  answer(res.correct, res.correct ? run.card.kana : given);
+}
+
+// Drawing in Find and Spell: slips also land in each kana's writing record
+// (levels are left to the Write drill).
+function noteWriting(res) {
+  for (const r of res.results || []) {
+    const item = DRILLABLE.has(r.want) ? BY_KANA.get(r.want) : null;
+    if (!item || !r.types.length) continue;
+    const w = data.write[item.id] || { seen: 0, right: 0, box: 0, ms: 0, last: 0, streak: 0 };
+    w.slips = { ...w.slips };
+    for (const t of r.types) w.slips[t] = (w.slips[t] || 0) + 1;
+    data.write[item.id] = w;
+    if (!res.correct) for (const t of r.types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
+  }
+}
+
+function writeKey(e) {
+  if (run.locked) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey) {
+    if (e.key.toLowerCase() === 'z') { e.preventDefault(); runWriter.undo(); }
+    return;
+  }
+  if (e.key === 'Enter') { e.preventDefault(); runWriter.submit(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); runWriter.undo(); }
+  else if (e.key === ' ') { e.preventDefault(); answer(false, null); }
+}
+
+// The kana that most often had this slip, written from memory.
+function drillWrite(type) {
+  const pool = ITEMS.filter(i => data.write[i.id]?.slips?.[type])
+    .sort((a, b) => data.write[b.id].slips[type] - data.write[a.id].slips[type])
+    .slice(0, 20);
+  if (!pool.length) return;
+  closeSheet();
+  startRun({ mode: 'write', pool, order: 'shuffle', length: 20, stage: 'recall' });
 }
 
 // ---- Results ---------------------------------------------------------------
@@ -1507,16 +1734,18 @@ function mistakeBars(counts, { drill = false } = {}) {
 function renderRunMistakes(hist, sum) {
   const box = $('#res-mist');
   const isSpell = run.mode === 'spell';
+  const isWrite = run.mode === 'write';
   $('#save-misses').hidden = !isSpell || !sum.missed.length;
   $('#save-misses').disabled = false;
   $('#save-misses').textContent = 'Save misses';
-  box.hidden = !isSpell;
-  if (!isSpell) return;
+  box.hidden = !isSpell && !isWrite;
+  if (box.hidden) return;
+  // Write counts slips too, so Shape only still shows what slipped.
   const counts = {};
-  for (const h of hist) for (const t of h.types || []) counts[t] = (counts[t] || 0) + 1;
+  for (const h of hist) for (const t of (isWrite ? h.slips : h.types) || []) counts[t] = (counts[t] || 0) + 1;
   box.innerHTML = mistakeBars(counts, { drill: true });
   box.hidden = !box.innerHTML;
-  box.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
+  box.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => (isWrite ? drillWrite : drillType)(b.dataset.type)));
 }
 
 function drillType(type) {
@@ -1555,8 +1784,13 @@ const POSITIONS = { y: [0, 2, 4], w: [0, 4], nn: [0] };
 
 function renderChart() {
   $$('#chart-script button').forEach(b => b.classList.toggle('on', b.dataset.script === chartScript));
-  $$('#chart-font button').forEach(b => b.classList.toggle('on', b.dataset.v === S.font));
+  $$('#chart-font button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === S.font);
+    b.disabled = S.chartView === 'strokes';
+  });
+  markSeg('chart-view', S.chartView);
   const el = $('#chart');
+  el.classList.toggle('strokes', S.chartView === 'strokes');
   el.innerHTML = '';
   for (const g of GROUPS) {
     const rows = groupRows(chartScript, g.id);
@@ -1589,13 +1823,23 @@ function renderChart() {
   }));
 }
 
+// Strokes view: each kana drawn from its strokes, the first darkest, with a
+// dot where each stroke starts.
 function cellHtml(c) {
   if (!c) return '<span class="kcell gap" aria-hidden="true"></span>';
-  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c)}%"><b>${c.kana}</b><span>${esc(c.romaji)}</span></button>`;
+  const strokes = S.chartView === 'strokes';
+  const face = strokes ? strokeSvg(c.kana, { label: c.kana }) : `<b>${c.kana}</b>`;
+  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c, strokes ? data.write : data.stats)}%">${face}<span>${esc(c.romaji)}</span></button>`;
 }
 
 $$('#chart-script button').forEach(b => b.addEventListener('click', () => { chartScript = b.dataset.script; renderChart(); }));
+$$('#chart-view button').forEach(b => b.addEventListener('click', () => {
+  S.chartView = b.dataset.v;
+  store.save();
+  renderChart();
+}));
 $$('#chart-font button').forEach(b => b.addEventListener('click', () => {
+  if (b.disabled) return;
   S.font = b.dataset.v;
   applyTheme();
   store.save();
@@ -1625,6 +1869,13 @@ function openDetail(item) {
         ${twin ? `<div class="twin">${item.script === 'h' ? 'Katakana' : 'Hiragana'}<b>${twin.kana}</b></div>` : ''}
       </div>
     </div>
+    <div class="strokes-blk${[...item.kana].length > 1 ? ' multi' : ''}">
+      <button type="button" class="sv-stage" id="d-play" aria-label="Play the stroke order">${strokeSvg(item.kana, { kind: 'anim', ghost: true, guide: true, numbers: true })}<svg class="sv-replay" aria-hidden="true"><use href="#i-replay"/></svg></button>
+      <div class="strokes-r">
+        <div class="frames" aria-hidden="true">${strokeFrames(item.kana)}</div>
+        <button type="button" class="ghost d-write" id="d-write">Write</button>
+      </div>
+    </div>
     <div class="fonts4">
       <div><b class="f-gothic">${item.kana}</b><span>Gothic</span></div>
       <div><b class="f-mincho">${item.kana}</b><span>Mincho</span></div>
@@ -1643,6 +1894,12 @@ function openDetail(item) {
       <button type="button" class="ghost" id="d-look" ${looks.length ? '' : 'disabled'}>Drill lookalikes</button>
     </div>`;
   body.querySelector('#d-say').addEventListener('click', () => speak(item.kana));
+  body.querySelector('#d-write').addEventListener('click', () => openPractice(item));
+  body.querySelector('#d-play').addEventListener('click', e => {
+    // A fresh copy restarts the drawing.
+    const old = e.currentTarget.querySelector('.sv-anim');
+    old.replaceWith(old.cloneNode(true));
+  });
   body.querySelectorAll('.look button').forEach(b => b.addEventListener('click', () => {
     const it = BY_ID.get(b.dataset.id);
     speak(it.kana);
@@ -1659,6 +1916,40 @@ function openDetail(item) {
   openSheet();
 }
 
+// ---- Write practice (detail sheet) -----------------------------------------
+// Trace, then Guided, then Recall: a clean pass moves up a stage. Nothing here
+// counts towards stats.
+
+const STAGES = [['trace', 'Trace'], ['guided', 'Guided'], ['recall', 'Recall']];
+let sheetWriter = null;
+
+function openPractice(item, stage = 'trace') {
+  const body = $('#sheet-body');
+  sheetWriter?.destroy();
+  body.innerHTML = `
+    <h2 id="sheet-title" class="sr">${esc(item.kana)}</h2>
+    <div class="practice-head">
+      <button type="button" class="back-modes" id="p-back"><svg><use href="#i-back"/></svg><span class="jp">${item.kana}</span></button>
+      ${segHtml('p-stage', STAGES, stage)}
+    </div>
+    <div class="practice-prompt"><span>${esc(item.romaji)}</span></div>
+    <div id="p-writer"></div>`;
+  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape' });
+  sheetWriter = createWriter(body.querySelector('#p-writer'), {
+    onLockedTap: again,
+    onDone: res => {
+      if (res.correct && stage !== 'recall') {
+        const nextStage = STAGES[STAGES.findIndex(x => x[0] === stage) + 1][0];
+        setTimeout(() => { if (sheetWriter && $('#p-writer')) openPractice(item, nextStage); }, 900);
+      }
+    },
+  });
+  again();
+  body.querySelector('#p-back').addEventListener('click', () => { sheetWriter?.destroy(); sheetWriter = null; openDetail(item); });
+  body.querySelectorAll('#p-stage button').forEach(b => b.addEventListener('click', () => openPractice(item, b.dataset.v)));
+  if ($('#sheet').hidden) openSheet();
+}
+
 let sheetReturn = null;
 function openSheet() {
   sheetReturn = document.activeElement;
@@ -1669,6 +1960,8 @@ function closeSheet() {
   if ($('#sheet').hidden) return;
   $('#sheet').hidden = true;
   $('#sheet').classList.remove('help');
+  sheetWriter?.destroy();
+  sheetWriter = null;
   if (sheetReturn && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
   if (!$('#run').hidden) {
     resumeRun();
@@ -1698,6 +1991,8 @@ function openSettings() {
       <div class="set-row"><span>Read aloud</span>${switchHtml('s-speak', S.speak)}</div>
       <div class="set-row"><span>Vibrate on miss</span>${switchHtml('s-hap', S.haptics)}</div>
       <div class="set-row"><span>Hepburn only <small class="lbl">no si, tu, hu</small></span>${switchHtml('s-strict', S.strict)}</div>
+      <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
+      <div class="set-row"><span>Stroke data</span><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
           <button type="button" id="s-export">Export</button>
@@ -1716,6 +2011,7 @@ function openSettings() {
   bindS('s-font', 'font', String, () => { applyTheme(); route(); });
   bindS('s-adv', 'autoAdvance', Number);
   bindS('s-goal', 'goal', Number, renderToday);
+  bindS('s-order', 'drawOrder', String);
   const bindSwitch = (id, key) => {
     const el = body.querySelector(`#${id}`);
     el.addEventListener('click', () => {
@@ -1840,6 +2136,11 @@ function renderStats() {
     || `<div class="sample" aria-label="No spelling mistakes yet">${mistakeBars({ long: 3, small: 2, script: 1 })}</div>`;
   mist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
 
+  const wmist = $('#wmist');
+  wmist.innerHTML = mistakeBars(data.writeMistakes, { drill: true })
+    || `<div class="sample" aria-label="No writing mistakes yet">${mistakeBars({ order: 3, direction: 2, shape: 1 })}</div>`;
+  wmist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillWrite(b.dataset.type)));
+
   const mix = $('#mixups');
   const conf = topConfusions(6);
   mix.innerHTML = conf.length ? '' : '<div class="mix sample" aria-label="No mix-ups yet"><span class="pair jp">シツ<small>shi / tsu</small></span><span class="n">&times;0</span><span></span></div>';
@@ -1909,6 +2210,8 @@ function toast(text) {
 applyTheme();
 renderToday();
 route();
+// Dev only: record handwriting samples for tuning (js/recorder.js).
+if (new URLSearchParams(location.search).has('record')) startRecorder();
 primeVoices();
 coarse.addEventListener?.('change', () => renderLaunch());
 window.addEventListener('pagehide', store.flush);

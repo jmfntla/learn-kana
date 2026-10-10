@@ -92,10 +92,50 @@ export function settle(input, script) {
   return kana + rest;
 }
 
-// Syllables the kana pad can build, as a map of onset to Set(nucleus).
-export const PAD_ONSETS = ['k', 's', 'sh', 't', 'ch', 'ts', 'n', 'h', 'f', 'm', 'y', 'r', 'w', 'g', 'z', 'j', 'd', 'b', 'p', 'v'];
+// Kana pad: a row key, then a vowel key, laid out like the chart. Special
+// spellings stay in their own row: し is s + i, ち and つ are t + i and t + u,
+// ふ is h + u. No voiced rows (べ is h + e, then ゛; see addMark) and no
+// extended rows (ティ is t + e, then small + i).
+const CHART = {
+  '': 'あいうえお', k: 'かきくけこ', s: 'さしすせそ', t: 'たちつてと', n: 'なにぬねの',
+  h: 'はひふへほ', m: 'まみむめも', y: 'や ゆ よ', r: 'らりるれろ', w: 'わ   を',
+};
+const YOON = 'ゃゅょ';
+const SMALL_VOWELS = 'ぁぃぅぇぉ';
+export const PAD_ONSETS = Object.keys(CHART).filter(Boolean);
 export const PAD_NUCLEI = ['a', 'i', 'u', 'e', 'o', 'ya', 'yu', 'yo'];
 
-export function padValid(onset, nucleus, script) {
-  return table(script).has(onset + nucleus);
+// The hiragana a row key plus a vowel key writes, or null when the chart has
+// a gap there. With `small`, the vowel keys write ぁぃぅぇぉ ゃゅょ.
+export function padKana(onset, nucleus, small = false) {
+  const col = PAD_NUCLEI.indexOf(nucleus);
+  if (col < 0) return null;
+  if (small) return onset ? null : (SMALL_VOWELS + YOON)[col];
+  const row = CHART[onset];
+  if (row === undefined) return null;
+  if (col < 5) return row[col] === ' ' ? null : row[col];
+  if (!onset) return row === CHART[''] ? CHART.y[(col - 5) * 2] : null; // や ゆ よ
+  if (onset === 'y' || onset === 'w') return null;
+  return row[1] + YOON[col - 5]; // きゃ: the i-column kana plus small ゃ
+}
+
+// ゛ and ゜ go on the last full-size kana, the way a Japanese phone keyboard
+// adds them after the kana: へ then ゛ is べ, しゃ then ゛ is じゃ, ウ then ゛
+// is ヴ. The same mark again takes it off; the other mark swaps it (ば, ぱ).
+// Returns null when the result is not a kana.
+const COMBINING = { '゛': '\u3099', '゜': '\u309a' };
+const SMALL_TAIL = /[ぁぃぅぇぉゃゅょァィゥェォャュョ]/;
+const KANA = new Set(ALL_ITEMS.map(i => i.kana));
+
+export function addMark(text, mark) {
+  const chars = [...text];
+  let i = chars.length - 1;
+  while (i > 0 && SMALL_TAIL.test(chars[i])) i -= 1;
+  if (i < 0 || !COMBINING[mark]) return null;
+  const parts = chars[i].normalize('NFD');
+  const base = parts.replace(/[\u3099\u309a]/g, '');
+  const next = parts.includes(COMBINING[mark]) ? base : (base + COMBINING[mark]).normalize('NFC');
+  if (next === chars[i] || !KANA.has(next)) return null;
+  chars[i] = next;
+  return chars.join('');
 }

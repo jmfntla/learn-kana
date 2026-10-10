@@ -9,6 +9,9 @@ export const TYPES = [
   { id: 'small', label: 'Small kana', eg: 'テイ for ティ, きつて for きって' },
   { id: 'dakuten', label: 'Dakuten', eg: 'ハン for パン' },
   { id: 'lookalike', label: 'Lookalike', eg: 'シ for ツ' },
+  { id: 'order', label: 'Stroke order', eg: 'あ, second stroke first' },
+  { id: 'direction', label: 'Direction', eg: 'シ, last stroke falling' },
+  { id: 'shape', label: 'Shape', eg: 'a stroke missing' },
   { id: 'other', label: 'Other', eg: '' },
 ];
 
