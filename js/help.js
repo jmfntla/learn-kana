@@ -17,7 +17,7 @@ export const TOPICS = {
       [row(`<span class="dchip">Read</span>`, `<span class="dchip">Find</span>`, `<span class="dchip">Words</span>`, `<span class="dchip">Spell</span>`), 'Choose a drill first; Drills goes back'],
       [row(`<span class="drow">k- &nbsp;<span class="jp">か き く け こ</span></span>`, `<span class="dbox"></span>`), 'Tap rows to add them'],
       [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Groups switch the list'],
-      [row(`<span class="dbar"><i style="width:70%"></i></span>`), 'Bars under each kana fill as you learn it'],
+      [row(`<span class="dbar"><i style="width:70%"></i></span>`), 'Bars fill as you learn'],
       [row(k('Enter')), 'Start'],
     ],
   },
@@ -26,21 +26,21 @@ export const TOPICS = {
     steps: [
       [row(out('き'), ar, ro('ki')), 'Give the reading'],
       [row(ro('shi'), '<span class="dor">or</span>', ro('si')), 'Hepburn and common spellings both count'],
-      [row(out('き'), `<span class="dseal"></span>`, ro('ki')), 'A miss shows the answer and comes back a few cards later'],
+      [row(out('き'), `<span class="dseal"></span>`, ro('ki')), 'Misses come back soon'],
     ],
   },
   reverse: {
     title: 'Find (a → あ)',
     steps: [
       [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
-      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Full chart on desktop, row then kana on phones; Pick 4 is easier'],
+      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Chart, rows, or Pick 4'],
     ],
   },
   words: {
     title: 'Words',
     steps: [
       [row(out('ねこ'), ar, ro('neko')), 'Read the whole word'],
-      [row(out('コーヒー'), ar, ro('koohii'), '<span class="dor">or</span>', ro('ko-hi-')), 'ー is the vowel again, or a dash'],
+      [row(out('コーヒー'), ar, ro('koohii'), '<span class="dor">or</span>', ro('ko-hi-')), 'ー: repeat the vowel, or -'],
       [row(out('がっこう'), ar, ro('gakkou')), 'っ doubles the next consonant'],
     ],
   },
@@ -49,9 +49,9 @@ export const TOPICS = {
     steps: [
       [row(tag('ひらがな'), ro('sensei'), ar, out('せんせい')), 'Native words: hiragana'],
       [row(tag('カタカナ'), ro('paatii'), ar, out('パーティー')), 'Loanwords: katakana'],
-      [row(out('せんせい'), '<span class="dvs">vs</span>', out('パーティー')), 'Hiragana writes the long vowel out. Katakana uses ー'],
+      [row(out('せんせい'), '<span class="dvs">vs</span>', out('パーティー')), 'Long vowel: written out vs ー'],
       [row(out('ティ'), out('ファ'), out('ウォ'), out('ヴァ')), 'Extended sounds use a small kana'],
-      [row(tag('?'), ro('kicchin'), ar, out('キッチン')), 'Hidden tag: decide the script from the word'],
+      [row(tag('?'), ro('kicchin'), ar, out('キッチン')), 'Hidden tag: you pick the script'],
     ],
   },
   keys: {
@@ -69,15 +69,15 @@ export const TOPICS = {
       [row(on('k'), ar, p('ka'), p('ki'), p('ku'), p('ke'), p('ko')), 'Tap a consonant, the row relabels'],
       [row(p('ki'), ar, ro('ki')), 'Tap the syllable to answer'],
       [row(p('a'), p('i'), p('u'), p('e'), p('o'), p('n')), 'Vowels and ん are one tap'],
-      [row(on('sh'), p('i'), ar, ro('shi')), 'Keys use real spellings: sh, ch, ts, f'],
+      [row(on('sh'), p('i'), ar, ro('shi')), 'Real spellings: sh, ch, ts, f'],
     ],
   },
   board: {
     title: 'Full chart',
     steps: [
       [row(ro('nu'), ar, `<span class="dtile jp">な</span>`, `<span class="dtile jp">に</span>`, `<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp">ね</span>`, `<span class="dtile jp">の</span>`), 'Find the kana anywhere on the chart'],
-      [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Tabs switch groups when more than the base is in play'],
-      [row(`<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp dwrong">め</span>`), 'A miss lights up the right kana and your pick'],
+      [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'More groups, more tabs'],
+      [row(`<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp dwrong">め</span>`), 'Miss: answer fills, yours outlined'],
     ],
   },
   rows: {
@@ -101,9 +101,9 @@ export const TOPICS = {
       [row(k('k'), k('a'), ar, out('か')), 'Romaji turns into kana as you type'],
       [row(k('-'), ar, out('ー')), 'Dash writes the long mark'],
       [row(k('t'), k('t'), k('e'), ar, out('って')), 'Double a consonant for っ'],
-      [row(k('n'), k('n'), ar, out('ん')), 'nn or n\' for ん before a vowel'],
+      [row(k('n'), k('n'), ar, out('ん')), 'nn or n\' for ん'],
       [row(k('x'), k('a'), ar, out('ぁ'), '<span class="dor">or</span>', k('l'), k('a')), 'x or l for a small kana'],
-      [row(k('t'), k('i'), ar, out('ティ'), '<span class="dor">in</span>', tag('カタカナ')), 'ti, di, wo, fa become loanword sounds in katakana'],
+      [row(k('t'), k('i'), ar, out('ティ'), '<span class="dor">in</span>', tag('カタカナ')), 'ti, di, wo, fa: loanword sounds'],
       [row(k('Tab'), ar, tag('ひ'), '<span class="dor">/</span>', tag('カ')), 'Switch script when the tag is hidden'],
     ],
   },
@@ -122,13 +122,13 @@ export const TOPICS = {
     steps: [
       [row(`<span class="dtile jp">ッ</span>`, `<span class="dtile jp">ツ</span>`, `<span class="dtile jp">キ</span>`, `<span class="dtile jp">チ</span>`, `<span class="dtile jp">ン</span>`), 'The word\'s kana, shuffled with decoys'],
       [row(out('キッチン')), 'Tap them in order'],
-      [row(out('キ<u>ツ</u>'), ar, p('&#8592;')), 'Tap the answer to take the last one back'],
+      [row(out('キ<u>ツ</u>'), ar, p('&#8592;')), 'Tap your answer to undo'],
     ],
   },
   chart: {
     title: 'Chart',
     steps: [
-      [row(`<span class="dtile jp">ぬ</span>`, ar, `<span class="dsnd">&#9834;</span>`), 'Tap a kana to hear it and see its details'],
+      [row(`<span class="dtile jp">ぬ</span>`, ar, `<span class="dsnd">&#9834;</span>`), 'Tap to hear and see details'],
       [row(`<span class="jp f-gothic dfont">さ</span>`, `<span class="jp f-mincho dfont">さ</span>`, `<span class="jp f-textbook dfont">さ</span>`, `<span class="jp f-round dfont">さ</span>`), 'Compare typefaces: handwriting differs from print'],
     ],
   },
@@ -136,7 +136,7 @@ export const TOPICS = {
     title: 'Stats',
     steps: [
       [row(`<span class="dlv l1"></span><span class="dlv l3"></span><span class="dlv l5"></span>`), 'Darker squares are better known'],
-      [row(out('シツ'), `<span class="dn">&times;4</span>`, p('Drill')), 'Kana you mix up, with a drill for each pair'],
+      [row(out('シツ'), `<span class="dn">&times;4</span>`, p('Drill')), 'Mix-ups, each with a drill'],
       [row(`<span class="dmix"><i style="width:45%"></i><i style="width:30%"></i><i style="width:25%"></i></span>`), 'Spelling mistakes by type'],
     ],
   },
@@ -157,3 +157,12 @@ export function renderTopic(id, max = Infinity) {
   if (!t) return '';
   return `<ol class="steps">${t.steps.slice(0, max).map(([demo, line], i) => `<li style="--i:${i}">${demo}<span class="sline">${line}</span></li>`).join('')}</ol>`;
 }
+
+// The four drills on the chooser. Lines stay at 6 words or fewer; the
+// example carries the explanation.
+export const MODES = [
+  { id: 'recall', name: 'Read', line: 'Kana to reading.', ex: '<i class="jp">か</i> &rarr; ka' },
+  { id: 'reverse', name: 'Find', line: 'Reading to kana.', ex: 'ka &rarr; <i class="jp">か</i>' },
+  { id: 'words', name: 'Words', line: 'Read whole words.', ex: '<i class="jp">ねこ</i> &rarr; neko' },
+  { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: 'koohii &rarr; <i class="jp">コーヒー</i>' },
+];

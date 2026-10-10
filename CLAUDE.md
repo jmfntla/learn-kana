@@ -1,0 +1,65 @@
+# Kuro
+
+Hiragana and katakana drills. Static site, ES modules, no build step.
+`npm test` runs the unit tests (`node --test`). `npm run bundle` writes the
+single-file preview to `dist/kuro.html`.
+
+## Rule 1: Show, don't tell
+
+The app explains itself with examples, demos and its own state, never with
+prose. Before adding any text to the UI, ask: would the user get it without
+this? If yes, don't add it.
+
+**Not allowed**
+
+- Subtitles, captions or subheaders that restate what a heading, control or
+  screen already makes obvious ("Choose your rows below", "Here you can...").
+- Walls of text. No paragraphs anywhere in the app.
+- Helper text under inputs. Errors are the only exception.
+- Empty states written as sentences. Show a dimmed sample of what will
+  appear instead.
+
+**Do this instead**
+
+- An example beats a description: `か → ka`, not "Type the reading of the kana".
+- Labels are nouns or short verbs: `Cards`, `Seconds`, `Start`.
+- A help or tutorial step is one demo plus one line.
+
+**Hard limits** (checked by `tests/copy.test.js`)
+
+| Text | Max |
+| --- | --- |
+| Help / tutorial step line | 7 words |
+| Drill card description | 6 words |
+| Empty state text | 0 words (dimmed sample instead) |
+| Error or toast | 1 sentence |
+
+Docs under `docs/` are exempt; this rule is about what users see in the app.
+
+## Rule 2: Visual style
+
+Sleek, minimal, mostly monochrome (black and white with gradients). One
+accent: the red seal, used only for misses.
+
+Avoid:
+
+- Purple-to-blue gradients, gradient hero text in colour
+- Low-contrast dark mode
+- Glassmorphism cards, left-border accent cards
+- Heavy grain or noise textures
+- Emojis in headings; badges above main headlines
+- Serif italics used only to accent words
+- Overused em dashes; generic buzzwords
+- Stock "three icon boxes in a row" feature grids
+- Default icon sets used as-is (icons here are custom SVG symbols)
+- Untouched component-library defaults
+- Dashboard previews scattered around
+
+Fonts: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Zen Kaku Gothic
+New (kana; Mincho, Klee One, Zen Maru as options). No generic system-only
+stacks.
+
+## Rule 3: Phones are first-class
+
+Every input must work without the phone keyboard (pads, row pickers, tiles).
+Check every change at 390 px wide, light and dark, with no horizontal scroll.

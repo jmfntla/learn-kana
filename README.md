@@ -11,6 +11,7 @@ Static files, no build. Deploy the repo root to any static host.
 
 | | |
 | --- | --- |
+| Rules (UI copy, visual style, phones) | [CLAUDE.md](CLAUDE.md) |
 | Spec | [docs/SPEC.md](docs/SPEC.md) |
 | Plan | [docs/PLAN.md](docs/PLAN.md) |
 | Style research (open in a browser) | [docs/research/styles.html](docs/research/styles.html) |

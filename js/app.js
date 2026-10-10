@@ -6,7 +6,7 @@ import { speak, primeVoices } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
 import { convert, settle, PAD_ONSETS, PAD_NUCLEI, padValid, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
-import { TOPICS, TOPIC_ORDER, renderTopic } from './help.js';
+import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { toHiragana } from './romaji.js';
 
 const $ = sel => document.querySelector(sel);
@@ -76,12 +76,6 @@ window.addEventListener('hashchange', route);
 // The four drills first, each with a short line and a live example. Picking
 // one opens how it works (the tutorial); confirming opens its settings.
 
-const MODES = [
-  { id: 'recall', name: 'Read', line: 'See a kana, give its reading.', ex: '<i class="jp">か</i> &rarr; ka' },
-  { id: 'reverse', name: 'Find', line: 'See a reading, find its kana.', ex: 'ka &rarr; <i class="jp">か</i>' },
-  { id: 'words', name: 'Words', line: 'Read real words written in kana.', ex: '<i class="jp">ねこ</i> &rarr; neko' },
-  { id: 'spell', name: 'Spell', line: 'Write words in kana: native words in hiragana, loanwords in katakana.', ex: 'koohii &rarr; <i class="jp">コーヒー</i>' },
-];
 
 let chosenMode = null;
 
@@ -404,7 +398,7 @@ function renderSpellSetup() {
     const prompt = S.spellPrompt === 'meaning' ? esc(w.gloss) : esc(w.romaji);
     const sub = S.spellPrompt === 'both' ? `<small>${esc(w.gloss)}</small>` : '';
     return `<div class="spc"><span class="spc-tag jp">${tagFor(w)}</span><span class="spc-p">${prompt}${sub}</span><span class="spc-a jp">${w.kana}</span></div>`;
-  }).join('') || '<p class="empty-note">No words match. Loosen a filter.</p>';
+  }).join('') || '<div class="spc ghost" aria-label="No matching words"><span class="spc-tag jp">カタカナ</span><span class="spc-p">&middot;&middot;&middot;</span><span class="spc-a jp">&middot;&middot;&middot;</span></div>';
 }
 
 function bindSpellSeg(id, key) {
@@ -1756,12 +1750,13 @@ function renderStats() {
   $$('#maps .map-grid button[data-id]').forEach(b => b.addEventListener('click', () => openDetail(BY_ID.get(b.dataset.id))));
 
   const mist = $('#mist');
-  mist.innerHTML = mistakeBars(data.mistakes, { drill: true }) || '<p class="empty-note">Spell mode sorts your misses by type here.</p>';
+  mist.innerHTML = mistakeBars(data.mistakes, { drill: true })
+    || `<div class="ghost" aria-label="No spelling mistakes yet">${mistakeBars({ long: 3, small: 2, script: 1 })}</div>`;
   mist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
 
   const mix = $('#mixups');
   const conf = topConfusions(6);
-  mix.innerHTML = conf.length ? '' : '<p class="empty-note">Misses you make between similar kana land here.</p>';
+  mix.innerHTML = conf.length ? '' : '<div class="mix ghost" aria-label="No mix-ups yet"><span class="pair jp">シツ<small>shi / tsu</small></span><span class="n">&times;0</span><span></span></div>';
   for (const c of conf) {
     const row = document.createElement('div');
     row.className = 'mix';
@@ -1776,7 +1771,7 @@ function renderStats() {
     .sort((a, b) => data.stats[b.id].ms - data.stats[a.id].ms).slice(0, 8);
   const max = slowest.length ? data.stats[slowest[0].id].ms : 1;
   slow.innerHTML = slowest.length ? slowest.map(i => `<div class="slow"><b>${i.kana}</b><div class="bar"><i style="width:${Math.round((data.stats[i.id].ms / max) * 100)}%"></i></div><span>${(data.stats[i.id].ms / 1000).toFixed(2)}s</span></div>`).join('')
-    : '<p class="empty-note">Average answer times show after three sightings.</p>';
+    : `<div class="ghost" aria-label="No timings yet">${['ぬ', 'め', 'ね'].map((k, i) => `<div class="slow"><b>${k}</b><div class="bar"><i style="width:${90 - i * 25}%"></i></div><span>-</span></div>`).join('')}</div>`;
 }
 
 // ---- Help --------------------------------------------------------------------
