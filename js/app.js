@@ -248,6 +248,7 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
 function reverseInput() {
   const v = S.reverseInput;
   if (v === 'pick') return 'choice';
+  if (v === 'draw') return 'draw';
   if (v === 'board' || v === 'rows') return v;
   return coarse.matches || window.innerWidth <= 640 ? 'rows' : 'board';
 }
@@ -265,7 +266,7 @@ function bindSeg(id, key, parse = v => v) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
-    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick' }[b.dataset.v];
+    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick', draw: 'draw' }[b.dataset.v];
     else S[key] = parse(b.dataset.v);
     store.save();
     if (key === 'mode') renderDrill();
@@ -317,7 +318,7 @@ function renderLaunch() {
   $('#field-input').hidden = write;
   $('#field-stage').hidden = !write;
   $('#field-prompt').hidden = !write;
-  $('#field-draworder').hidden = !write;
+  $('#field-draworder').hidden = !write && effectiveInput() !== 'draw';
   markSeg('opt-stage', S.writeStage);
   markSeg('opt-prompt', S.writePrompt);
   markSeg('opt-draworder', S.drawOrder);
@@ -325,13 +326,16 @@ function renderLaunch() {
   $('#opt-twin').textContent = S.scripts === 'k' ? 'か' : 'カ';
   $('#opt-prompt [data-v="sound"]').disabled = !canSpeak();
   markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input === 'rows' ? 'pad' : input);
-  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
-    : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4' }
+  const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles', draw: 'Draw' }
+    : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4', draw: 'Draw' }
       : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
-    b.textContent = inLabels[b.dataset.v];
+    b.textContent = inLabels[b.dataset.v] || '';
     b.disabled = S.mode === 'words' && b.dataset.v === 'choice';
+    // Drawing answers in kana: Find and Spell only.
+    b.hidden = b.dataset.v === 'draw' && !spell && !reverse;
   });
+  $('#opt-input').classList.toggle('four', spell || reverse);
   $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
 
   let count = pool.length;
@@ -357,7 +361,7 @@ function renderLaunch() {
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
   const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell', write: 'Write' }[S.mode];
   const inTag = write ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
-    : { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows' }[input];
+    : { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows', draw: 'Draw' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
@@ -560,12 +564,12 @@ function startRun(over = {}) {
   $('#input-zone').classList.toggle('wide', run.input === 'board');
   $('#foot-choice').hidden = run.input !== 'choice';
   $('#sp-tag-run').hidden = !sp;
-  $('#sp-out').hidden = !sp;
-  $('#script-tog').hidden = !sp || cfg.tag !== 'hidden';
+  $('#sp-out').hidden = !sp || run.input === 'draw';
+  $('#script-tog').hidden = !sp || cfg.tag !== 'hidden' || run.input === 'draw';
   $('#run').classList.toggle('spelling', sp);
-  $('#run').classList.toggle('writing', mode === 'write');
-  $('#wpad').hidden = mode !== 'write';
-  if (mode === 'write' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: answerWrite, onLockedTap: () => skipHold() });
+  $('#run').classList.toggle('writing', run.input === 'draw');
+  $('#wpad').hidden = run.input !== 'draw';
+  if (run.input === 'draw' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: drawDone, onLockedTap: () => skipHold() });
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
   if (run.input === 'pad' && !sp) renderPadKeys();
@@ -573,7 +577,7 @@ function startRun(over = {}) {
 }
 
 function inputTopic(mode, input) {
-  if (mode === 'write') return 'draw';
+  if (mode === 'write' || input === 'draw') return 'draw';
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
   return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
 }
@@ -625,6 +629,7 @@ function nextCard() {
   run.locked = false;
   run.buffer = '';
   run.onset = '';
+  run.drawRes = null;
   $('#run-i').textContent = run.session.index;
   updateSegs();
 
@@ -652,6 +657,7 @@ function nextCard() {
   void g.offsetWidth;
   g.classList.add('enter');
   $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
   $('#gloss').textContent = '';
 
   if (run.input === 'type') {
@@ -667,12 +673,15 @@ function nextCard() {
     run.rowPick = null;
     run.rowStage = null;
     renderRowPicker(card);
+  } else if (run.input === 'draw') {
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept: writeAccepts(card, 'romaji') });
   } else {
     renderChoices();
   }
   run.shownAt = performance.now();
   if (run.timer) {
-    run.deadline = run.shownAt + run.timer * 1000 * (card.word ? Math.max(1.6, tokenize(card.kana).length * 0.8) : 1);
+    const drawn = run.input === 'draw' ? Math.max(1.5, strokeList(card.kana).length * 0.6) : 1;
+    run.deadline = run.shownAt + run.timer * 1000 * (card.word ? Math.max(1.6, tokenize(card.kana).length * 0.8) : drawn);
     tick();
   }
 }
@@ -694,12 +703,11 @@ function tick() {
 }
 
 function answer(correct, given, timedOut = false) {
+  // Out of time or given up while drawing: the model draws itself. (After a
+  // graded drawing the box is already locked and this does nothing.)
+  if (run.input === 'draw' && !run.locked) runWriter.reveal();
   if (run.mode === 'spell') return answerSpell(given || '', timedOut);
-  if (run.mode === 'write') {
-    // Out of time or given up: the model draws itself.
-    if (!run.locked) runWriter.reveal();
-    return answerWrite({ correct: false, given: '', types: [], results: null }, timedOut);
-  }
+  if (run.mode === 'write') return answerWrite({ correct: false, given: '', types: [], results: null }, timedOut);
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
@@ -735,8 +743,13 @@ function answer(correct, given, timedOut = false) {
       g.textContent = card.kana;
       g.classList.remove('roma');
     }
-    const you = given ? `<span class="you">${esc(given)}</span>` : '';
+    const you = given && given !== card.kana ? `<span class="you${run.input === 'draw' ? ' jp' : ''}">${esc(given)}</span>` : '';
     ans.innerHTML = `<i class="seal" aria-hidden="true"></i><span>${esc(reading)}</span>${you}<button type="button" class="snd" aria-label="Hear it"><svg><use href="#i-sound"/></svg></button>`;
+    // Drawn: name the slips, as Spell and Write do.
+    if (run.drawRes && run.drawRes.types.length) {
+      ans.className = 'answer sp-ans';
+      ans.innerHTML = `<div class="w-line">${ans.innerHTML}</div><div class="mchips">${run.drawRes.types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('')}</div>`;
+    }
     ans.querySelector('.snd').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
     if (run.input === 'type') $('#typebox').classList.add('bad');
@@ -747,7 +760,8 @@ function answer(correct, given, timedOut = false) {
   if (run.input === 'rows') markRowPicker(given);
   if (S.speak) speak(card.kana);
 
-  const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0);
+  // A drawn miss waits for the model to draw itself.
+  const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0) + (run.input === 'draw' ? totalTime(card.kana) * 1000 : 0);
   run.advanceAt = performance.now() + 250;
   run.advanceId = setTimeout(nextCard, hold);
 }
@@ -1096,7 +1110,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') { e.preventDefault(); return quitRun(); }
   if (run.mode === 'spell') return spellKey(e);
-  if (run.mode === 'write') return writeKey(e);
+  if (run.mode === 'write' || run.input === 'draw') return writeKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1211,6 +1225,10 @@ function showSpellCard(card) {
     inp.focus({ preventScroll: true });
   } else if (run.input === 'pad') {
     renderKpad();
+  } else if (run.input === 'draw') {
+    // One box per kana; same-length spellings also count (ピッツァ, ピザ do not share boxes).
+    const accept = card.alts.filter(a => [...a].length === [...card.kana].length);
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept });
   } else {
     buildTiles(card);
     renderTiles();
@@ -1219,7 +1237,8 @@ function showSpellCard(card) {
   renderSpellOut();
   run.shownAt = performance.now();
   if (run.timer) {
-    run.deadline = run.shownAt + run.timer * 1000 * Math.max(2, [...card.kana].length * 0.9);
+    const per = run.input === 'draw' ? Math.max(2, strokeList(card.kana).length * 0.6) : Math.max(2, [...card.kana].length * 0.9);
+    run.deadline = run.shownAt + run.timer * 1000 * per;
     tick();
   }
 }
@@ -1274,6 +1293,7 @@ function spellSubmit() {
 }
 
 function spellKey(e) {
+  if (run.input === 'draw') return writeKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1440,18 +1460,22 @@ $('#tiles').addEventListener('click', e => {
 
 $('#sp-out').addEventListener('click', () => { if (!run.locked && run.input !== 'type') spellDelete(); });
 
-function answerSpell(given, timedOut = false) {
+// `drawn`: the writing box's grade when the word was written by hand. Its
+// types already name slips per box (small kana, dakuten...) plus stroke slips.
+function answerSpell(given, timedOut = false, drawn = null) {
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
   const card = run.card;
   const ms = Math.round(performance.now() - run.shownAt);
-  const correct = !!given && spellAccepts(card, given);
+  const correct = drawn ? drawn.correct : !!given && spellAccepts(card, given);
   const report = given ? diagnose(given, card.kana) : { ops: [...card.kana].map(c => ({ got: null, want: c, bad: true })), types: [] };
-  run.session.record(card, { correct, ms, given, timedOut, types: correct ? [] : report.types });
+  const types = drawn ? drawn.types : report.types;
+  run.session.record(card, { correct, ms, given, timedOut, types: correct ? [] : types });
 
-  data.stats[card.id] = grade(data.stats[card.id], { correct, ms: ms / Math.max(1, [...card.kana].length / 2), timer: run.timer });
-  if (!correct) for (const t of report.types) data.mistakes[t] = (data.mistakes[t] || 0) + 1;
+  const per = drawn ? 1500 + 900 * strokeList(card.kana).length : 2500 * Math.max(1, [...card.kana].length / 2);
+  data.stats[card.id] = grade(data.stats[card.id], { correct, ms: (ms * 2500) / per, timer: run.timer });
+  if (!correct) for (const t of types) data.mistakes[t] = (data.mistakes[t] || 0) + 1;
   if (correct && run.lastCfg.fromMisses) data.spellMisses = data.spellMisses.filter(id => id !== card.id);
   store.logDay(correct, ms);
   store.save();
@@ -1470,10 +1494,10 @@ function answerSpell(given, timedOut = false) {
     void g.offsetWidth;
     g.classList.add('shake');
     // Mark the slips inside the learner's own answer line.
-    if (given) $('#sp-out').innerHTML = report.ops.map(o => (o.got ? `<span class="${o.bad ? 'x' : ''}">${esc(o.got)}</span>` : '<span class="gap"></span>')).join('');
+    if (drawn) { /* the writing box shows the slips */ } else if (given) $('#sp-out').innerHTML = report.ops.map(o => (o.got ? `<span class="${o.bad ? 'x' : ''}">${esc(o.got)}</span>` : '<span class="gap"></span>')).join('');
     else $('#sp-out').innerHTML = '<span class="none">&middot;&middot;&middot;</span>';
     const key = `<button type="button" class="sp-key jp" aria-label="Hear ${esc(card.kana)}"><i class="seal" aria-hidden="true"></i>${report.ops.map(o => o.want ? `<span class="${o.bad ? 'k' : ''}">${esc(o.want)}</span>` : '').join('')}<svg><use href="#i-sound"/></svg></button>`;
-    const chips = report.types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    const chips = types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
     ans.innerHTML = `${key}${chips ? `<div class="mchips">${chips}</div>` : ''}`;
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
     if (run.input === 'type') $('#typebox').classList.add('bad');
@@ -1482,7 +1506,7 @@ function answerSpell(given, timedOut = false) {
   if (run.sp.prompt !== 'both') $('#gloss').textContent = run.sp.prompt === 'meaning' ? card.romaji : card.gloss;
   if (S.speak) speak(card.kana);
 
-  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600;
+  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600 + (drawn ? 1400 : 0);
   run.advanceAt = performance.now() + 300;
   run.advanceId = setTimeout(nextCard, hold);
 }
@@ -1604,6 +1628,30 @@ function answerWrite(res, timedOut = false) {
   const hold = correct ? S.autoAdvance + 350 : S.revealHold + 600 + totalTime(card.kana) * 1000;
   run.advanceAt = performance.now() + 300;
   run.advanceId = setTimeout(nextCard, hold);
+}
+
+// The writing box finished an answer: route it to the drill in play.
+function drawDone(res) {
+  if (run.mode === 'write') return answerWrite(res);
+  noteWriting(res);
+  const given = (res.given || '').replace(/\?/g, '');
+  if (run.mode === 'spell') return answerSpell(given, false, res);
+  run.drawRes = res;
+  answer(res.correct, res.correct ? run.card.kana : given);
+}
+
+// Drawing in Find and Spell: slips also land in each kana's writing record
+// (levels are left to the Write drill).
+function noteWriting(res) {
+  for (const r of res.results || []) {
+    const item = DRILLABLE.has(r.want) ? BY_KANA.get(r.want) : null;
+    if (!item || !r.types.length) continue;
+    const w = data.write[item.id] || { seen: 0, right: 0, box: 0, ms: 0, last: 0, streak: 0 };
+    w.slips = { ...w.slips };
+    for (const t of r.types) w.slips[t] = (w.slips[t] || 0) + 1;
+    data.write[item.id] = w;
+    if (!res.correct) for (const t of r.types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
+  }
 }
 
 function writeKey(e) {

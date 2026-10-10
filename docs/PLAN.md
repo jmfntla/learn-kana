@@ -32,7 +32,6 @@ PWA manifest, service worker, icons, CI running the tests, private GitHub repo.
 ## Phase 5 - Next
 | Item | Why |
 | --- | --- |
-| Draw input for Find and Spell, on the Write box | Production recall in the other drills |
 | Tune the checker on recorded handwriting (dev-only recorder) | Synthetic samples only so far |
 | Audio mode: hear it, pick the kana | Listening |
 | Spaced review queue across days ("due today") | Long-term retention |
@@ -52,6 +51,7 @@ Research: [research/STROKES.md](research/STROKES.md).
 | Writing box: Trace, Guided, Recall | `js/ink.js` |
 | Write drill, writing stats, mistakes, help | `js/app.js`, `js/help.js` |
 | Tests on seeded synthetic handwriting | `tests/strokes.test.js`, `tests/handwriting.test.js` |
+| Draw as an answer input in Find and Spell | `js/app.js` |
 
 ## Acceptance checks
 * `npm test` green.

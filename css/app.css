@@ -930,3 +930,10 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 }
 .setup-mode .mc-sv, .md-head .mc-sv { width: 1.6em; margin: -.4em 0 -.3em; }
 .setup-mode span { padding-block: .3em; }
+.run.writing .glyph.spell { font-size: clamp(32px, min(9vw, 7vh), 64px); }
+.run.writing.spelling .stage { gap: 6px; }
+/* Up to seven boxes (オーストラリア) share one row; they shrink before wrapping. */
+.w-cells { width: min(100%, var(--wbox, 340px)); }
+.w-cell { flex: 1 1 0; max-width: 48px; min-width: 0; }
+/* Four answer inputs (Find, Spell): two by two, so long labels fit. */
+.seg.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -8,7 +8,7 @@ Kana reading trainer. Static site, no backend, no account. Works offline once lo
 | --- | --- |
 | Hiragana + katakana, every variation (see 2) | Kanji |
 | Recall (kana to romaji), reverse (romaji to kana), word reading, writing | Kanji stroke order |
-| Keyboard, tap pad, multiple choice, handwriting | Draw input for Find and Spell (next) |
+| Keyboard, tap pad, multiple choice, handwriting | Handwriting outside kana (romaji, kanji) |
 | Local progress, export/import | Accounts, sync, leaderboards |
 | PWA install + offline | Native apps |
 
@@ -44,9 +44,9 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Mode | Prompt | Answer inputs |
 | --- | --- | --- |
 | Recall | kana | Keys, Pad, Pick |
-| Reverse | romaji | Full chart (desktop default), Row, then kana (touch default), Pick 4 |
+| Reverse | romaji | Full chart (desktop default), Row, then kana (touch default), Pick 4, Draw |
 | Words | kana word (base kana always; Dakuten, Yoon, Yoon dakuten, っ, ー, Loanword toggled; script h / k / both) | Keys, Pad |
-| Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
+| Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles, Draw |
 | Write | romaji, sound, or the other script's kana (Twin) | Writing box (see 4d) |
 
 Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless), order (Smart, Shuffle, Chart).
@@ -80,6 +80,9 @@ Two taps. First a grid of rows, each key showing the row's first kana and its co
 Voiced rows have no keys of their own; they are written the way they are in Japanese, as the root kana plus a mark. べ is the h- row, then へ, then ゛; ぺ ends with ゜ instead; ぎゃ is the ky- row, きゃ, ゛. When voiced rows are in play, the root rows (k s t h, ky sh ch hy) show a mark bar under the kana: ゛ (and ゜ on h- and hy-) plus Enter. Tapping a kana in those rows selects it; a mark sends the voiced kana, Enter or a second tap sends it plain. Rows that take no mark, and every row when only Base is drilled, send on the first kana tap as before.
 
 A miss opens the correct root row with the root kana and the right mark filled in, and outlines the wrong kana or wrong mark that was given.
+
+### Draw (Find, Spell, Write)
+The writing box from Write (see 4d), always in Recall: write the answer, one box per kana, graded on OK or by itself once every box reads right. Stroke order is graded as set (Strict or Shape only, shown under Answer with). Spell gives as many boxes as the word has kana; a same-length alternate spelling also counts. Slips also land in each kana's writing record and the Writing mistakes bar; writing levels change only in Write.
 
 ### Pick
 Four options (optional easier setting for romaji to kana). Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.

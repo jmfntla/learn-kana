@@ -47,7 +47,7 @@ export const TOPICS = {
     title: 'Find',
     steps: [
       [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
-      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Chart, rows, or Pick 4'],
+      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Chart, rows, Pick 4, or draw'],
     ],
   },
   words: {
