@@ -689,3 +689,17 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .bgrid.flat { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
   .btabs button { font-size: 11.5px; padding: 6px 2px; }
 }
+
+/* ---- Gradient text: keep descenders and accents inside the paint box ----
+   background-clip:text only paints within the element's box, and at
+   line-height 1 the tails of g, y, p, j (and tall kana marks) fall outside
+   it. Pad the box so the gradient covers the whole glyph, and pull the
+   margins back so the layout does not move. */
+.glyph, .res-big b, .detail-glyph {
+  padding-block: .14em .26em;
+  margin-block: -.14em -.26em;
+  padding-inline: .06em;
+}
+.glyph.spell { padding-block: .14em .26em; margin-block: -.14em -.26em; }
+.pool-preview span { padding-block: .14em .26em; }
+.s10 .q, .s8 .q { padding-block: .14em .26em; }
