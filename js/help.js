@@ -1,3 +1,5 @@
+import { strokeSvg } from './stroke-svg.js';
+
 // Help topics. Each step pairs a small animated demo with one short line:
 // the demo carries the explanation, the line only names what to do.
 const k = s => `<kbd class="dk">${s}</kbd>`;
@@ -14,6 +16,8 @@ const tag = s => `<span class="dtag jp">${s}</span>`;
 const ar = '<i class="to" role="img" aria-label="to"></i>';
 export const TO = ar;
 const bad = s => `<span class="dbad">${s}</span>`;
+// A kana drawing itself, stroke by stroke.
+const draw = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { kind: 'anim', ...opts })}</span>`;
 const row = (...parts) => `<div class="demo">${parts.map((x, i) => `<span class="ds" style="--d:${i}">${x}</span>`).join('')}</div>`;
 
 export const TOPICS = {
@@ -140,6 +144,7 @@ export const TOPICS = {
     steps: [
       [row(`<span class="dtile jp">ぬ</span>`, ar, `<span class="dsnd">&#9834;</span>`), 'Tap to hear and see details'],
       [row(`<span class="jp f-gothic dfont">さ</span>`, `<span class="jp f-mincho dfont">さ</span>`, `<span class="jp f-textbook dfont">さ</span>`, `<span class="jp f-round dfont">さ</span>`), 'Compare typefaces: handwriting differs from print'],
+      [row(draw('あ', { numbers: true, guide: true })), 'Strokes: order, and where each starts'],
     ],
   },
   stats: {

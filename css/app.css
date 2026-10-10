@@ -832,3 +832,38 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
    characters are not used anywhere in the UI (CLAUDE.md, rule 1). */
 .to { display: inline-block; position: relative; width: .95em; height: 1.5px; margin: 0 .45em; vertical-align: middle; background: currentColor; opacity: .45; border-radius: 1px; }
 .to::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: currentColor; }
+
+/* ---- Stroke drawings (KanjiVG centrelines) ------------------------------ */
+.sv { display: block; width: 100%; height: auto; color: var(--ink); overflow: visible; }
+.sv path { fill: none; stroke: currentColor; stroke-width: var(--sw, 5.5); stroke-linecap: round; stroke-linejoin: round; }
+.sv .sd { fill: currentColor; }
+.sv .sn { font-family: var(--mono); font-size: 9px; fill: var(--muted); text-anchor: middle; }
+.sv-ghost path { stroke: var(--line-2); }
+.sv-guide rect { fill: none; stroke: var(--line); stroke-width: .8; }
+.sv-guide line { stroke: var(--line-2); stroke-width: .6; stroke-dasharray: 2 2.6; }
+.sv-frame .past { stroke: var(--muted); opacity: .4; }
+/* Strokes draw themselves in order; hidden (cap dot included) until their turn. */
+.sv-anim .st { stroke-dasharray: 1 1; animation: sv-draw var(--dur) var(--del) cubic-bezier(.45, 0, .35, 1) both; }
+.sv-anim .sd, .sv-anim .sn { animation: sv-in .12s var(--del) both; }
+@keyframes sv-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes sv-in { from { opacity: 0; } }
+
+.strokes-blk { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 20px; }
+.sv-stage { position: relative; display: block; padding: 8px; border-radius: 14px; background: var(--raise); --sw: 4.6; }
+.sv-stage .sv-anim { width: 100%; }
+.sv-replay { position: absolute; right: 8px; bottom: 8px; width: 18px; height: 18px; color: var(--muted); }
+@media (hover: hover) { .sv-stage:hover .sv-replay { color: var(--ink); } }
+.frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; --sw: 7; }
+.frames .sv { padding: 4px; border-radius: 8px; background: var(--raise); }
+
+.chart.strokes .kcell .sv { width: clamp(36px, 10vw, 56px); --sw: 7; }
+.chart.strokes .cols3 .kcell .sv, .chart.strokes .cols4 .kcell .sv { width: clamp(60px, 16vw, 92px); }
+.strokes-blk.multi { grid-template-columns: minmax(0, 1fr); }
+.strokes-blk.multi .sv-stage { width: min(100%, 340px); }
+.strokes-blk.multi .frames { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+@media (max-width: 640px) {
+  .strokes-blk { grid-template-columns: 132px minmax(0, 1fr); gap: 12px; }
+  .frames { grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+}
+.dsv { display: inline-block; width: 40px; --sw: 6; }
+.dsv .sv-guide rect { stroke: var(--line-2); }

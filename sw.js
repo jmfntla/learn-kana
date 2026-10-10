@@ -1,9 +1,10 @@
 // Offline shell. App files: network first so updates land; fonts: cache first.
-const VERSION = 'kuro-v3';
+const VERSION = 'kuro-v4';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/data.js', 'js/engine.js', 'js/romaji.js', 'js/store.js', 'js/speech.js',
   'js/spell-data.js', 'js/ime.js', 'js/mistakes.js', 'js/help.js', 'js/words-data.js',
+  'js/strokes-data.js', 'js/strokes.js', 'js/stroke-svg.js',
 ];
 
 self.addEventListener('install', e => {

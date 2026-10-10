@@ -9,6 +9,7 @@ import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
+import { strokeSvg, strokeFrames } from './stroke-svg.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -1570,8 +1571,13 @@ const POSITIONS = { y: [0, 2, 4], w: [0, 4], nn: [0] };
 
 function renderChart() {
   $$('#chart-script button').forEach(b => b.classList.toggle('on', b.dataset.script === chartScript));
-  $$('#chart-font button').forEach(b => b.classList.toggle('on', b.dataset.v === S.font));
+  $$('#chart-font button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === S.font);
+    b.disabled = S.chartView === 'strokes';
+  });
+  markSeg('chart-view', S.chartView);
   const el = $('#chart');
+  el.classList.toggle('strokes', S.chartView === 'strokes');
   el.innerHTML = '';
   for (const g of GROUPS) {
     const rows = groupRows(chartScript, g.id);
@@ -1604,13 +1610,22 @@ function renderChart() {
   }));
 }
 
+// Strokes view: each kana drawn from its strokes, the first darkest, with a
+// dot where each stroke starts.
 function cellHtml(c) {
   if (!c) return '<span class="kcell gap" aria-hidden="true"></span>';
-  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c)}%"><b>${c.kana}</b><span>${esc(c.romaji)}</span></button>`;
+  const face = S.chartView === 'strokes' ? strokeSvg(c.kana, { label: c.kana }) : `<b>${c.kana}</b>`;
+  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c)}%">${face}<span>${esc(c.romaji)}</span></button>`;
 }
 
 $$('#chart-script button').forEach(b => b.addEventListener('click', () => { chartScript = b.dataset.script; renderChart(); }));
+$$('#chart-view button').forEach(b => b.addEventListener('click', () => {
+  S.chartView = b.dataset.v;
+  store.save();
+  renderChart();
+}));
 $$('#chart-font button').forEach(b => b.addEventListener('click', () => {
+  if (b.disabled) return;
   S.font = b.dataset.v;
   applyTheme();
   store.save();
@@ -1640,6 +1655,10 @@ function openDetail(item) {
         ${twin ? `<div class="twin">${item.script === 'h' ? 'Katakana' : 'Hiragana'}<b>${twin.kana}</b></div>` : ''}
       </div>
     </div>
+    <div class="strokes-blk${[...item.kana].length > 1 ? ' multi' : ''}">
+      <button type="button" class="sv-stage" id="d-play" aria-label="Play the stroke order">${strokeSvg(item.kana, { kind: 'anim', ghost: true, guide: true, numbers: true })}<svg class="sv-replay" aria-hidden="true"><use href="#i-replay"/></svg></button>
+      <div class="frames" aria-hidden="true">${strokeFrames(item.kana)}</div>
+    </div>
     <div class="fonts4">
       <div><b class="f-gothic">${item.kana}</b><span>Gothic</span></div>
       <div><b class="f-mincho">${item.kana}</b><span>Mincho</span></div>
@@ -1658,6 +1677,11 @@ function openDetail(item) {
       <button type="button" class="ghost" id="d-look" ${looks.length ? '' : 'disabled'}>Drill lookalikes</button>
     </div>`;
   body.querySelector('#d-say').addEventListener('click', () => speak(item.kana));
+  body.querySelector('#d-play').addEventListener('click', e => {
+    // A fresh copy restarts the drawing.
+    const old = e.currentTarget.querySelector('.sv-anim');
+    old.replaceWith(old.cloneNode(true));
+  });
   body.querySelectorAll('.look button').forEach(b => b.addEventListener('click', () => {
     const it = BY_ID.get(b.dataset.id);
     speak(it.kana);
