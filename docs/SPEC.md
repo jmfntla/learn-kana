@@ -74,7 +74,11 @@ Two taps per syllable, no phone keyboard.
 Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. `ぢ`/`じ` both count for "ji".
 
 ### Row, then kana (romaji to kana on phones)
-Two taps. First a grid of rows, each key showing the row's first kana and its consonant (か k-, さ s-, が g-...), with a divider between groups. Then that row's kana alone, as large keys, plus a back key. A miss opens the correct row with the answer filled in.
+Two taps. First a grid of rows, each key showing the row's first kana and its consonant (か k-, さ s-, た t-...), with a divider between groups. Then that row's kana alone, as large keys, plus a back key.
+
+Voiced rows have no keys of their own; they are written the way they are in Japanese, as the root kana plus a mark. べ is the h- row, then へ, then ゛; ぺ ends with ゜ instead; ぎゃ is the ky- row, きゃ, ゛. When voiced rows are in play, the root rows (k s t h, ky sh ch hy) show a mark bar under the kana: ゛ (and ゜ on h- and hy-) plus Enter. Tapping a kana in those rows selects it; a mark sends the voiced kana, Enter or a second tap sends it plain. Rows that take no mark, and every row when only Base is drilled, send on the first kana tap as before.
+
+A miss opens the correct root row with the root kana and the right mark filled in, and outlines the wrong kana or wrong mark that was given.
 
 ### Pick
 Four options (optional easier setting for romaji to kana). Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.

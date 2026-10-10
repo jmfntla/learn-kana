@@ -4,6 +4,10 @@ const k = s => `<kbd class="dk">${s}</kbd>`;
 const p = s => `<span class="dp">${s}</span>`; // pad key
 const on = s => `<span class="dp on">${s}</span>`;
 const out = s => `<span class="dout jp">${s}</span>`;
+// ゛ and ゜, drawn as the picker draws them.
+const markSvg = s => `<svg class="dmk" role="img" aria-label="${s}"><use href="#${s === '゛' ? 'i-dakuten' : 'i-handakuten'}"/></svg>`;
+const mark = s => `<span class="dp on dmark">${markSvg(s)}</span>`;
+const mk = markSvg;
 const ro = s => `<span class="dro">${s}</span>`;
 const tag = s => `<span class="dtag jp">${s}</span>`;
 // Prompt-to-answer connector: a drawn line and dot, never an arrow character.
@@ -87,6 +91,9 @@ export const TOPICS = {
     steps: [
       [row(ro('ke'), ar, on('か<small> k</small>'), p('さ'), p('た')), 'Tap the row'],
       [row(`<span class="dtile jp">か</span>`, `<span class="dtile jp">き</span>`, `<span class="dtile jp">く</span>`, `<span class="dtile jp on">け</span>`, `<span class="dtile jp">こ</span>`), 'Then the kana in it'],
+      [row(ro('be'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゛')), `Voiced: root row, root kana, ${mk('゛')}`],
+      [row(ro('pe'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゜')), `Or ${mk('゜')} for p-`],
+      [row(`<span class="dtile jp on">け</span>`, p('Enter')), 'Plain: Enter, or tap it again'],
       [row(p('<svg><use href="#i-back"/></svg> k- row')), 'Wrong row? Go back'],
     ],
   },
