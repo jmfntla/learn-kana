@@ -733,3 +733,17 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .kcell:hover { border-color: var(--ink); }
   .miss:hover { border-color: var(--ink); }
 }
+
+/* ---- Mode bar: the four modes, named, at the top of Drill -------------- */
+.modes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.modes button { display: grid; gap: 3px; justify-items: start; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); transition: border-color .15s, background .15s, color .15s; min-width: 0; }
+.modes button b { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.modes button span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.modes button i { font-style: normal; font-family: var(--kana); font-weight: 700; font-size: 13px; }
+.modes button.on { background: var(--go-fill); border-color: var(--ink); color: var(--on-ink); }
+.modes button.on span { color: var(--on-ink); opacity: .7; }
+@media (hover: hover) { .modes button:hover { border-color: var(--ink); } }
+@media (max-width: 640px) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .modes button { padding: 10px 12px; }
+}

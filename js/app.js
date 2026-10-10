@@ -253,7 +253,7 @@ function renderLaunch() {
   const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell ? 1 : 3) : [];
   prev.classList.toggle('wordy', spell);
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
-  const modeTag = { recall: 'あ→a', reverse: 'a→あ', words: 'ねこ', spell: 'a→カナ' }[S.mode];
+  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell' }[S.mode];
   const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Row → kana' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;

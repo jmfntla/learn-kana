@@ -53,6 +53,12 @@
 
   <!-- DRILL SETUP -->
   <main class="view" id="view-drill" data-view="drill">
+    <nav class="modes" id="opt-mode" aria-label="Mode">
+      <button type="button" data-v="recall"><b>Read</b><span><i class="jp">あ</i> &rarr; a</span></button>
+      <button type="button" data-v="reverse"><b>Find</b><span>a &rarr; <i class="jp">あ</i></span></button>
+      <button type="button" data-v="words"><b>Words</b><span><i class="jp">ねこ</i> &rarr; neko</span></button>
+      <button type="button" data-v="spell"><b>Spell</b><span>koohii &rarr; <i class="jp">コーヒー</i></span></button>
+    </nav>
     <section class="picker" aria-label="Kana selection">
       <div class="picker-head">
         <div class="seg seg-script" role="tablist" aria-label="Script">
@@ -89,15 +95,6 @@
         <div class="pool-preview" id="pool-preview" aria-hidden="true"></div>
         <div class="pool-count"><b id="pool-n">0</b><span>kana</span></div>
 
-        <div class="field">
-          <span class="lbl">Prompt</span>
-          <div class="seg" id="opt-mode">
-            <button type="button" data-v="recall"><span class="jp">あ</span>&rarr;a</button>
-            <button type="button" data-v="reverse">a&rarr;<span class="jp">あ</span></button>
-            <button type="button" data-v="words"><span class="jp">ねこ</span></button>
-            <button type="button" data-v="spell">a&rarr;<span class="jp">カナ</span></button>
-          </div>
-        </div>
         <div class="field" id="field-input">
           <span class="lbl">Answer with</span>
           <div class="seg" id="opt-input">

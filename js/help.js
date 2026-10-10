@@ -14,6 +14,7 @@ export const TOPICS = {
   setup: {
     title: 'Set up a drill',
     steps: [
+      [row(`<span class="dchip">Read</span>`, `<span class="dchip">Find</span>`, `<span class="dchip">Words</span>`, `<span class="dchip">Spell</span>`), 'Pick a mode at the top'],
       [row(`<span class="drow">k- &nbsp;<span class="jp">か き く け こ</span></span>`, `<span class="dbox"></span>`), 'Tap rows to add them'],
       [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Groups switch the list'],
       [row(`<span class="dbar"><i style="width:70%"></i></span>`), 'Bars under each kana fill as you learn it'],
@@ -21,7 +22,7 @@ export const TOPICS = {
     ],
   },
   recall: {
-    title: 'あ → a',
+    title: 'Read (あ → a)',
     steps: [
       [row(out('き'), ar, ro('ki')), 'Give the reading'],
       [row(ro('shi'), '<span class="dor">or</span>', ro('si')), 'Hepburn and common spellings both count'],
@@ -29,14 +30,14 @@ export const TOPICS = {
     ],
   },
   reverse: {
-    title: 'a → あ',
+    title: 'Find (a → あ)',
     steps: [
       [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
       [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Full chart on desktop, row then kana on phones; Pick 4 is easier'],
     ],
   },
   words: {
-    title: 'Word reading',
+    title: 'Words',
     steps: [
       [row(out('ねこ'), ar, ro('neko')), 'Read the whole word'],
       [row(out('コーヒー'), ar, ro('koohii'), '<span class="dor">or</span>', ro('ko-hi-')), 'ー is the vowel again, or a dash'],
@@ -44,7 +45,7 @@ export const TOPICS = {
     ],
   },
   spell: {
-    title: 'a → カナ (Spell)',
+    title: 'Spell',
     steps: [
       [row(tag('ひらがな'), ro('sensei'), ar, out('せんせい')), 'Native words: hiragana'],
       [row(tag('カタカナ'), ro('paatii'), ar, out('パーティー')), 'Loanwords: katakana'],
