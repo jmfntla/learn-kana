@@ -4,6 +4,7 @@ const KEY = 'kuro.v1';
 
 export const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
+  scripts: 'h', // which script the row picker drills: h | k | both
   font: 'gothic', // gothic | mincho | textbook | round
   mode: 'recall', // recall | reverse | words
   input: 'auto', // auto | type | pad | choice

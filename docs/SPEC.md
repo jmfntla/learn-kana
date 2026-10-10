@@ -159,7 +159,7 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 
 | Screen | Desktop | Phone |
 | --- | --- | --- |
-| Drill (setup) | rows left, sticky launch card right | rows full width, sticky Start dock + options summary |
+| Drill (setup) — script choice Hiragana / Katakana / Both decides what is drilled | rows left, sticky launch card right | rows full width, sticky Start dock + options summary |
 | Run | full-screen, glyph centre, input bottom | same; pad sits in thumb reach |
 | Results | accuracy, 4 stats, speed strip, misses, actions | same, stacked |
 | Chart | kana tables per group, detail dialog | detail as bottom sheet |

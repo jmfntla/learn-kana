@@ -61,9 +61,10 @@
     </nav>
     <section class="picker" aria-label="Kana selection">
       <div class="picker-head">
-        <div class="seg seg-script" role="tablist" aria-label="Script">
-          <button type="button" role="tab" data-script="h" class="on"><span class="jp">ひ</span>Hiragana<em id="cnt-h">0</em></button>
-          <button type="button" role="tab" data-script="k"><span class="jp">カ</span>Katakana<em id="cnt-k">0</em></button>
+        <div class="seg seg-script" role="radiogroup" aria-label="Script to drill">
+          <button type="button" role="radio" data-script="h"><span class="jp">ひ</span>Hiragana<em id="cnt-h">0</em></button>
+          <button type="button" role="radio" data-script="k"><span class="jp">カ</span>Katakana<em id="cnt-k">0</em></button>
+          <button type="button" role="radio" data-script="both"><span class="jp">ひカ</span>Both</button>
         </div>
         <div class="picker-actions">
           <button type="button" class="link" id="sel-all">All</button>

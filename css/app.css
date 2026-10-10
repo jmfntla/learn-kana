@@ -747,3 +747,6 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
   .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .modes button { padding: 10px 12px; }
 }
+
+/* Script tag above a Find prompt when both scripts are drilled. */
+.run:not(.spelling) .stage #sp-tag-run { margin-bottom: -4px; }

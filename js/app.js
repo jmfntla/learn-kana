@@ -17,7 +17,6 @@ const data = store.load();
 const S = data.settings;
 const coarse = window.matchMedia('(pointer: coarse)');
 
-let pickerScript = data.selection.h.length || !data.selection.k.length ? 'h' : 'k';
 let pickerGroup = 'gojuon';
 let chartScript = 'h';
 
@@ -76,8 +75,15 @@ function selectionSets() {
   return { h: sel('h'), k: sel('k') };
 }
 
+// Only the script(s) chosen in the picker are drilled; the other script's
+// row selection is kept for when the learner switches back.
+function activeScripts() {
+  return S.scripts === 'both' ? ['h', 'k'] : [S.scripts === 'k' ? 'k' : 'h'];
+}
+
 function currentPool() {
-  return buildPool(selectionSets());
+  const on = activeScripts();
+  return buildPool({ h: on.includes('h') ? sel('h') : new Set(), k: on.includes('k') ? sel('k') : new Set() });
 }
 
 function masteryPct(item) {
@@ -90,69 +96,91 @@ function groupRows(script, group) {
 }
 
 function renderPicker() {
-  $$('.picker .seg-script button').forEach(b => b.classList.toggle('on', b.dataset.script === pickerScript));
+  $$('.picker .seg-script button').forEach(b => {
+    const on = b.dataset.script === S.scripts;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
   $('#cnt-h').textContent = buildPool({ h: sel('h'), k: new Set() }).length;
   $('#cnt-k').textContent = buildPool({ h: new Set(), k: sel('k') }).length;
 
-  const chosen = sel(pickerScript);
+  const scripts = activeScripts();
   const groupsEl = $('#groups');
   groupsEl.innerHTML = '';
-  for (const g of GROUPS) {
-    const rows = groupRows(pickerScript, g.id);
-    if (!rows.length) continue;
-    const on = rows.filter(r => chosen.has(r)).length;
+  const shown = GROUPS.filter(g => scripts.some(sc => groupRows(sc, g.id).length));
+  if (!shown.some(g => g.id === pickerGroup)) pickerGroup = 'gojuon';
+  for (const g of shown) {
+    const total = scripts.reduce((n, sc) => n + groupRows(sc, g.id).length, 0);
+    const on = scripts.reduce((n, sc) => n + groupRows(sc, g.id).filter(r => sel(sc).has(r)).length, 0);
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip' + (g.id === pickerGroup ? ' on' : '');
-    b.innerHTML = `${esc(g.label)} <span class="frac">${on}/${rows.length}</span>`;
+    b.innerHTML = `${esc(g.label)} <span class="frac">${on}/${total}</span>`;
     b.addEventListener('click', () => {
       pickerGroup = g.id;
       renderPicker();
     });
     groupsEl.appendChild(b);
   }
-  if (!groupRows(pickerScript, pickerGroup).length) {
-    pickerGroup = 'gojuon';
-    return renderPicker();
-  }
 
   const rowsEl = $('#rows');
   rowsEl.innerHTML = '';
-  for (const rowId of groupRows(pickerScript, pickerGroup)) {
-    const cells = rowCells(rowId, pickerScript);
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
-    b.setAttribute('aria-pressed', String(chosen.has(rowId)));
-    const slots = cells.map(c => c
-      ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c)}%"></i></span>`
-      : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
-    b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
-    b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
-    b.addEventListener('click', () => {
-      const set = sel(pickerScript);
-      if (set.has(rowId)) set.delete(rowId);
-      else set.add(rowId);
-      data.selection[pickerScript] = [...set];
-      store.save();
-      renderDrill();
-    });
-    rowsEl.appendChild(b);
+  for (const script of scripts) {
+    const rows = groupRows(script, pickerGroup);
+    if (!rows.length) continue;
+    if (scripts.length > 1) {
+      const h = document.createElement('div');
+      h.className = 'rows-sec';
+      h.textContent = script === 'h' ? 'Hiragana' : 'Katakana';
+      rowsEl.appendChild(h);
+    }
+    const chosen = sel(script);
+    for (const rowId of rows) {
+      const cells = rowCells(rowId, script);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
+      b.setAttribute('aria-pressed', String(chosen.has(rowId)));
+      const slots = cells.map(c => c
+        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c)}%"></i></span>`
+        : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
+      b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
+      b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
+      b.addEventListener('click', () => {
+        const set = sel(script);
+        if (set.has(rowId)) set.delete(rowId);
+        else set.add(rowId);
+        data.selection[script] = [...set];
+        store.save();
+        renderDrill();
+      });
+      rowsEl.appendChild(b);
+    }
   }
 }
 
 function setVisibleRows(on) {
-  const set = sel(pickerScript);
-  for (const r of groupRows(pickerScript, pickerGroup)) on ? set.add(r) : set.delete(r);
-  data.selection[pickerScript] = [...set];
+  for (const script of activeScripts()) {
+    const set = sel(script);
+    for (const r of groupRows(script, pickerGroup)) on ? set.add(r) : set.delete(r);
+    data.selection[script] = [...set];
+  }
   store.save();
   renderDrill();
 }
 $('#sel-all').addEventListener('click', () => setVisibleRows(true));
 $('#sel-none').addEventListener('click', () => setVisibleRows(false));
 $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => {
-  pickerScript = b.dataset.script;
-  renderPicker();
+  S.scripts = b.dataset.script;
+  // Switching to a script with nothing picked yet: start from the same rows.
+  for (const target of activeScripts()) {
+    if (data.selection[target].length) continue;
+    const other = target === 'h' ? 'k' : 'h';
+    const avail = new Set(rowsForScript(target));
+    data.selection[target] = data.selection[other].filter(r => avail.has(r));
+  }
+  store.save();
+  renderDrill();
 }));
 
 // Romaji -> kana: full chart on desktop, row-then-kana on touch, or Pick 4.
@@ -482,6 +510,15 @@ function nextCard() {
   updateSegs();
 
   if (run.mode === 'spell') return showSpellCard(card);
+
+  // With both scripts in play a romaji prompt is ambiguous; say which one.
+  const tag = $('#sp-tag-run');
+  const mixed = run.mode === 'reverse' && new Set(run.session.deck.map(c => c.script)).size > 1;
+  tag.hidden = !mixed;
+  if (mixed) {
+    tag.textContent = card.script === 'h' ? 'ひらがな' : 'カタカナ';
+    tag.className = 'sp-tag jp';
+  }
 
   const g = $('#glyph');
   g.className = 'glyph';
