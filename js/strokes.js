@@ -5,6 +5,8 @@ import { STROKES } from './strokes-data.js';
 
 export const BOX = 109; // KanjiVG's square, y down
 
+export const STROKE_CHARS = Object.keys(STROKES);
+
 export function hasStrokes(text) {
   return [...String(text)].every(c => STROKES[c]);
 }
