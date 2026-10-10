@@ -155,9 +155,17 @@ $$('.picker .seg-script button').forEach(b => b.addEventListener('click', () => 
   renderPicker();
 }));
 
+// Romaji -> kana: full chart on desktop, row-then-kana on touch, or Pick 4.
+function reverseInput() {
+  const v = S.reverseInput;
+  if (v === 'pick') return 'choice';
+  if (v === 'board' || v === 'rows') return v;
+  return coarse.matches || window.innerWidth <= 640 ? 'rows' : 'board';
+}
+
 function effectiveInput() {
   if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
-  if (S.mode === 'reverse') return S.reverseInput === 'pick' ? 'choice' : 'board';
+  if (S.mode === 'reverse') return reverseInput();
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
   if (S.mode === 'words' && input === 'choice') input = coarse.matches ? 'pad' : 'type';
   return input;
@@ -167,7 +175,7 @@ function bindSeg(id, key, parse = v => v) {
   $$(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
-    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = b.dataset.v === 'choice' ? 'pick' : 'board';
+    else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick' }[b.dataset.v];
     else S[key] = parse(b.dataset.v);
     store.save();
     if (key === 'mode') renderDrill();
@@ -214,13 +222,12 @@ function renderLaunch() {
   const input = effectiveInput();
   const spell = S.mode === 'spell';
   const reverse = S.mode === 'reverse';
-  markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input);
+  markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input === 'rows' ? 'pad' : input);
   const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
-    : reverse ? { type: 'Full chart', pad: 'Pad', choice: 'Pick 4' }
+    : reverse ? { type: 'Full chart', pad: 'Row → kana', choice: 'Pick 4' }
       : { type: 'Keys', pad: 'Pad', choice: 'Pick' };
   $$('#opt-input button').forEach(b => {
     b.textContent = inLabels[b.dataset.v];
-    b.hidden = reverse && b.dataset.v === 'pad';
     b.disabled = S.mode === 'words' && b.dataset.v === 'choice';
   });
   $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
@@ -247,7 +254,7 @@ function renderLaunch() {
   prev.classList.toggle('wordy', spell);
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
   const modeTag = { recall: 'あ→a', reverse: 'a→あ', words: 'ねこ', spell: 'a→カナ' }[S.mode];
-  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart' }[input];
+  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Row → kana' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
@@ -367,7 +374,7 @@ function startRun(over = {}) {
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
   };
-  const input = over.input || (mode === 'reverse' ? (S.reverseInput === 'pick' ? 'choice' : 'board') : effectiveInput());
+  const input = over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
   if (!over.skipTips) {
     const topics = [mode, inputTopic(mode, input)].filter(t => !data.tips[t]);
     if (topics.length) return showTutorial(topics, () => startRun({ ...over, skipTips: true }));
@@ -406,7 +413,7 @@ function startRun(over = {}) {
   $('#kpad').hidden = !sp || run.input !== 'pad';
   $('#tiles').hidden = !sp || run.input !== 'tiles';
   $('#choices').hidden = run.input !== 'choice';
-  $('#board').hidden = run.input !== 'board';
+  $('#board').hidden = run.input !== 'board' && run.input !== 'rows';
   $('#input-zone').classList.toggle('wide', run.input === 'board');
   $('#foot-choice').hidden = run.input !== 'choice';
   $('#sp-tag-run').hidden = !sp;
@@ -421,7 +428,7 @@ function startRun(over = {}) {
 
 function inputTopic(mode, input) {
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
-  return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board' }[input] || 'keys';
+  return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
 }
 
 function buildPadLayout(session) {
@@ -499,6 +506,9 @@ function nextCard() {
     renderPadKeys();
   } else if (run.input === 'board') {
     renderBoard(card);
+  } else if (run.input === 'rows') {
+    run.rowPick = null;
+    renderRowPicker(card);
   } else {
     renderChoices();
   }
@@ -571,6 +581,7 @@ function answer(correct, given, timedOut = false) {
   if (card.gloss) $('#gloss').textContent = card.gloss;
   if (run.input === 'choice') markChoices(given);
   if (run.input === 'board') markBoard(given);
+  if (run.input === 'rows') markRowPicker(given);
   if (S.speak) speak(card.kana);
 
   const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0);
@@ -763,12 +774,55 @@ function renderBoard(card) {
   const tabs = groups.length > 1
     ? `<div class="btabs seg">${groups.map(g => `<button type="button" data-g="${g}" class="${g === tab ? 'on' : ''}">${esc(GROUPS.find(x => x.id === g).label)}</button>`).join('')}</div>`
     : '';
+  el.classList.remove('rowpick');
   el.innerHTML = `${tabs}${boardGroupHtml(card.script, tab)}`;
+}
+
+// Row -> kana: first tap picks the row, the second picks the kana in it.
+function rowPickerRows(card) {
+  return boardGroups(card).flatMap(g => groupRows(card.script, g));
+}
+
+function renderRowPicker(card) {
+  const el = $('#board');
+  el.classList.add('rowpick');
+  if (!run.rowPick) {
+    let html = '<div class="rp-rows">';
+    let lastGroup = null;
+    for (const rowId of rowPickerRows(card)) {
+      const g = ROW_META.get(rowId).group;
+      if (lastGroup && g !== lastGroup) html += '<i class="rp-break"></i>';
+      lastGroup = g;
+      const first = rowCells(rowId, card.script).find(Boolean);
+      html += `<button type="button" class="rp-row" data-row="${esc(rowId)}"><b class="jp">${first.kana}</b><span>${esc(ROW_META.get(rowId).label)}</span></button>`;
+    }
+    el.innerHTML = `${html}</div>`;
+    return;
+  }
+  const cells = rowCells(run.rowPick, card.script).filter(Boolean);
+  el.innerHTML = `<div class="rp-kana" style="--n:${cells.length}">${cells.map(c => `<button type="button" class="bk" data-id="${esc(c.id)}">${c.kana}</button>`).join('')}</div>
+    <button type="button" class="rp-back" data-back><svg><use href="#i-back"/></svg><span>${esc(ROW_META.get(run.rowPick).label)} row</span></button>`;
+}
+
+function markRowPicker(given) {
+  const card = run.card;
+  run.rowPick = card.row;
+  renderRowPicker(card);
+  $$('#board .bk[data-id]').forEach(b => {
+    const it = BY_ID.get(b.dataset.id);
+    if (it.id === card.id) b.classList.add('right');
+    else if (given && it.kana === given) b.classList.add('wrong');
+  });
 }
 
 $('#board').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.row || b.dataset.back !== undefined) {
+    if (run.locked) return;
+    run.rowPick = b.dataset.row || null;
+    return renderRowPicker(run.card);
+  }
   if (b.dataset.g) {
     if (run.locked) return;
     run.boardTab = b.dataset.g;

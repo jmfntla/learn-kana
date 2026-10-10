@@ -32,7 +32,7 @@ export const TOPICS = {
     title: 'a → あ',
     steps: [
       [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
-      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Full chart by default; Pick 4 is the easier setting'],
+      [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Full chart on desktop, row then kana on phones; Pick 4 is easier'],
     ],
   },
   words: {
@@ -77,6 +77,14 @@ export const TOPICS = {
       [row(ro('nu'), ar, `<span class="dtile jp">な</span>`, `<span class="dtile jp">に</span>`, `<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp">ね</span>`, `<span class="dtile jp">の</span>`), 'Find the kana anywhere on the chart'],
       [row(`<span class="dchip">Base</span>`, `<span class="dchip">Dakuten</span>`, `<span class="dchip">Yoon</span>`), 'Tabs switch groups when more than the base is in play'],
       [row(`<span class="dtile jp on">ぬ</span>`, `<span class="dtile jp dwrong">め</span>`), 'A miss lights up the right kana and your pick'],
+    ],
+  },
+  rows: {
+    title: 'Row → kana',
+    steps: [
+      [row(ro('ke'), ar, on('か<small> k</small>'), p('さ'), p('た')), 'Tap the row'],
+      [row(`<span class="dtile jp">か</span>`, `<span class="dtile jp">き</span>`, `<span class="dtile jp">く</span>`, `<span class="dtile jp on">け</span>`, `<span class="dtile jp">こ</span>`), 'Then the kana in it'],
+      [row(p('&#8592; k- row')), 'Wrong row? Go back'],
     ],
   },
   pick: {
@@ -141,7 +149,7 @@ export const TOPICS = {
   },
 };
 
-export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'board', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
+export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
 
 export function renderTopic(id) {
   const t = TOPICS[id];
