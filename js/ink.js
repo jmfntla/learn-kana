@@ -309,9 +309,19 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     else if (b.dataset.i !== undefined) select(Number(b.dataset.i));
   });
 
+  // Out of time, or given up: lock and show the model.
+  function reveal() {
+    if (!st || st.locked) return;
+    clearTimeout(idle);
+    st.locked = true;
+    root.classList.add('done');
+    replay();
+  }
+
   return {
     load,
     submit,
+    reveal,
     undo,
     clear,
     replay,

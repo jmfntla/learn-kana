@@ -7,8 +7,8 @@ Kana reading trainer. Static site, no backend, no account. Works offline once lo
 | In | Out (for now) |
 | --- | --- |
 | Hiragana + katakana, every variation (see 2) | Kanji |
-| Recall (kana to romaji), reverse (romaji to kana), word reading | Stroke-order animation |
-| Keyboard, tap pad, multiple choice | Handwriting recognition |
+| Recall (kana to romaji), reverse (romaji to kana), word reading, writing | Kanji stroke order |
+| Keyboard, tap pad, multiple choice, handwriting | Draw input for Find and Spell (next) |
 | Local progress, export/import | Accounts, sync, leaderboards |
 | PWA install + offline | Native apps |
 
@@ -47,6 +47,7 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Reverse | romaji | Full chart (desktop default), Row, then kana (touch default), Pick 4 |
 | Words | kana word (base kana always; Dakuten, Yoon, Yoon dakuten, っ, ー, Loanword toggled; script h / k / both) | Keys, Pad |
 | Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
+| Write | romaji, sound, or the other script's kana (Twin) | Writing box (see 4d) |
 
 Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless), order (Smart, Shuffle, Chart).
 
@@ -126,6 +127,47 @@ Results show the run's mistake types with a drill for each, plus **Save misses**
 * Help pauses the timer.
 * Each step is a small animated demo plus one line.
 
+## 4d. Write mode
+
+Write the kana by hand, one practice-paper box per kana (きゃ is two boxes). Stroke data: KanjiVG, see [research/STROKES.md](research/STROKES.md).
+
+| Setting | Options | Default |
+| --- | --- | --- |
+| Stage | Smart, Trace, Guided, Recall | Smart |
+| Prompt | Romaji (`ka`), Sound, Twin (カ to write か) | Romaji |
+| Stroke order | Strict, Shape only | Strict |
+
+Rows, seconds, cards and order work as in Read and Find. Seconds stretch with the stroke count.
+
+| Stage | Box shows | Checked |
+| --- | --- | --- |
+| Trace | the model in grey, a dot where the next stroke starts | each stroke as it lands; a wrong one flashes red and fades |
+| Guided | nothing | each stroke as it lands; after two misses the stroke draws itself as a hint, and the card is a miss |
+| Recall | nothing | the whole answer on OK, or by itself once the box reads right |
+
+**Smart** picks the stage from the kana's writing level: 0 Trace, 1-2 Guided, 3 and up Recall. Trace can lift a kana to level 1 at most, Guided to 3. Writing levels are kept apart from reading levels.
+
+**Grading** (recall; trace and guided catch the same slips stroke by stroke):
+
+| Type | Example |
+| --- | --- |
+| Stroke order | あ with its second stroke first |
+| Direction | シ with its last stroke falling |
+| Shape | a stroke missing or extra, or not a kana |
+| Lookalike | ぬ for め |
+| Dakuten | か for が, ぱ for ば |
+| Small kana | や in the box for ゃ |
+| Wrong script | あ for ア |
+
+* Small kana are told by size and place: written in the lower-left quarter of the box (the 十字 guides), no bigger than 60% of it.
+* Accepted: joined き さ こ り, two-stroke そ; ぢ or じ for "ji"; お for を when the prompt is Sound.
+* Not graded: stroke endings (とめ, はね, はらい), which way ゜ goes round, which ゛ tick comes first.
+* Shape only: order and direction slips still show and are counted, but the card is right.
+
+A miss shows your strokes, slips in seal red and numbered in the order drawn, a red dot where a backwards stroke should start, then the model draws itself. Results show the run's slips by type, each with a drill (Recall, the kana that slipped most). Stats has a Writing mistakes bar.
+
+Phones: the box takes no keyboard; touch-action is off inside it, a pen locks out the palm. Keys: Enter OK, Backspace undo, Space reveal.
+
 ## 5. Scheduling
 
 Leitner boxes 0-5 per item.
@@ -146,6 +188,9 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | Weakest-20 quick drill | Drill |
 | Mix-up tracker: records which kana you answered instead, offers a pair drill | Drill, Stats |
 | Lookalike drill from any kana's detail sheet | Chart |
+| Stroke order: the kana draws itself, numbered, plus a frame per stroke; tap to replay | Chart (detail) |
+| Strokes view: every kana from its strokes, first stroke darkest, a dot where each starts | Chart |
+| Write practice in the detail sheet: Trace, Guided, Recall, a clean pass moves up | Chart (detail) |
 | Four typefaces (gothic, mincho, handwritten, rounded) to learn shape variation | Chart, Settings |
 | Read-aloud (ja-JP speech) on every answer, tap to replay | Run, Results, Chart |
 | Daily goal ring + streak in the header | Everywhere |
@@ -164,7 +209,7 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 
 ## 6b. Flow
 
-1. **Choose a drill** (Drill tab, `#drill`): only the four drills, Read, Find, Words and Spell, each with an example and one line. Selecting one shows how it works: that drill's tutorial steps and the steps for its default input on this device. **Continue with ...** (or Enter) confirms.
+1. **Choose a drill** (Drill tab, `#drill`): only the five drills, Read, Find, Words, Spell and Write, each with an example and one line. Selecting one shows how it works: that drill's tutorial steps and the steps for its default input on this device. **Continue with ...** (or Enter) confirms.
 2. **Set up** (`#setup`): the chosen drill's settings and Start. **Drills** goes back.
 3. Run, then results.
 
@@ -177,7 +222,7 @@ Tutorials live in step 1; nothing pops up when a run starts. `?` still opens hel
 | Drill (setup) — script choice Hiragana / Katakana / Both decides what is drilled | rows left, sticky launch card right | rows full width, sticky Start dock + options summary |
 | Run | full-screen, glyph centre, input bottom | same; pad sits in thumb reach |
 | Results | accuracy, 4 stats, speed strip, misses, actions | same, stacked |
-| Chart | kana tables per group, detail dialog | detail as bottom sheet |
+| Chart | kana tables per group (Font or Strokes view), detail dialog with stroke order and Write | detail as bottom sheet |
 | Stats | KPI strip, calendar, heatmaps, mix-ups, slowest | single column |
 | Settings | dialog | bottom sheet; tab in bottom nav |
 
@@ -206,6 +251,7 @@ One `localStorage` record, `kuro.v1`:
 ```
 { settings, selection: {h:[rowIds], k:[rowIds]},
   stats: { "h:か": {seen,right,box,ms,last,streak} },
+  write: { "h:か": {seen,right,box,ms,last,streak,slips:{order:1}} }, writeMistakes: { order: 1 },
   confusions: { "ぬめ": 3 }, days: { "2026-10-09": {n,right,ms} }, runs: [...] }
 ```
 

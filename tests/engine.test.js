@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, BY_KANA } from '../js/data.js';
-import { buildPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX } from '../js/engine.js';
+import { buildPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX, stageFor, writeAccepts, writeMs } from '../js/engine.js';
 
 const pool = buildPool({ h: new Set(['a', 'k']), k: new Set() });
 
@@ -84,4 +84,28 @@ test('summarize counts accuracy, best streak and unique misses', () => {
 
 test('confusion key ignores order', () => {
   assert.equal(confusionKey('ぬ', 'め'), confusionKey('め', 'ぬ'));
+});
+
+test('write stage follows the writing level', () => {
+  assert.equal(stageFor(undefined), 'trace');
+  assert.equal(stageFor({ box: 0 }), 'trace');
+  assert.equal(stageFor({ box: 1 }), 'guided');
+  assert.equal(stageFor({ box: 2 }), 'guided');
+  assert.equal(stageFor({ box: 3 }), 'recall');
+  assert.equal(stageFor({ box: MAX_BOX }), 'recall');
+});
+
+test('write: kana that answer the same prompt', () => {
+  const by = k => BY_KANA.get(k);
+  assert.deepEqual(writeAccepts(by('ぢ'), 'romaji'), ['じ']);
+  assert.deepEqual(writeAccepts(by('ず'), 'romaji'), ['づ']);
+  assert.deepEqual(writeAccepts(by('か'), 'romaji'), []);
+  assert.ok(writeAccepts(by('を'), 'sound').includes('お'));
+  assert.ok(!writeAccepts(by('を'), 'romaji').includes('お'));
+  assert.deepEqual(writeAccepts(by('ぢ'), 'twin'), []);
+});
+
+test('write time is judged per stroke', () => {
+  assert.ok(writeMs(4000, 4) < writeMs(4000, 1));
+  assert.equal(writeMs(2400, 1), 2500);
 });

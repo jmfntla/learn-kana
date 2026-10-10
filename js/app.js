@@ -1,15 +1,15 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark } from './data.js';
 import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
-import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX } from './engine.js';
+import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
 import * as store from './store.js';
-import { speak, primeVoices } from './speech.js';
+import { speak, primeVoices, canSpeak } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
 import { convert, settle, addMark, PAD_ONSETS, PAD_NUCLEI, padKana, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
-import { strokeSvg, strokeFrames } from './stroke-svg.js';
+import { strokeSvg, strokeFrames, strokeList, totalTime } from './stroke-svg.js';
 import { createWriter } from './ink.js';
 
 const $ = sel => document.querySelector(sel);
@@ -76,13 +76,14 @@ function route() {
 window.addEventListener('hashchange', route);
 
 // ---- Drill chooser ----------------------------------------------------------
-// The four drills first, each with a short line and a live example. Picking
+// The five drills first, each with a short line and a live example. Picking
 // one opens how it works (the tutorial); confirming opens its settings.
 
 
 let chosenMode = null;
 
 function inputFor(mode) {
+  if (mode === 'write') return 'draw';
   if (mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (mode === 'reverse') return reverseInput();
   const input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -145,8 +146,9 @@ function currentPool() {
   return buildPool({ h: on.includes('h') ? sel('h') : new Set(), k: on.includes('k') ? sel('k') : new Set() });
 }
 
-function masteryPct(item) {
-  const st = data.stats[item.id];
+// Reading and writing levels are kept apart; `src` picks which.
+function masteryPct(item, src = data.stats) {
+  const st = src[item.id];
   return st ? Math.round((st.box / MAX_BOX) * 100) : 0;
 }
 
@@ -201,7 +203,7 @@ function renderPicker() {
       b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
       b.setAttribute('aria-pressed', String(chosen.has(rowId)));
       const slots = cells.map(c => c
-        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c)}%"></i></span>`
+        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, S.mode === 'write' ? data.write : data.stats)}%"></i></span>`
         : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
       b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
       b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
@@ -251,6 +253,7 @@ function reverseInput() {
 }
 
 function effectiveInput() {
+  if (S.mode === 'write') return 'draw';
   if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (S.mode === 'reverse') return reverseInput();
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -273,6 +276,9 @@ bindSeg('opt-input', 'input');
 bindSeg('opt-timer', 'timer', Number);
 bindSeg('opt-length', 'length', Number);
 bindSeg('opt-order', 'order');
+bindSeg('opt-stage', 'writeStage');
+bindSeg('opt-prompt', 'writePrompt');
+bindSeg('opt-draworder', 'drawOrder');
 
 function markSeg(id, value) {
   $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === String(value)));
@@ -307,6 +313,17 @@ function renderLaunch() {
   const input = effectiveInput();
   const spell = S.mode === 'spell';
   const reverse = S.mode === 'reverse';
+  const write = S.mode === 'write';
+  $('#field-input').hidden = write;
+  $('#field-stage').hidden = !write;
+  $('#field-prompt').hidden = !write;
+  $('#field-draworder').hidden = !write;
+  markSeg('opt-stage', S.writeStage);
+  markSeg('opt-prompt', S.writePrompt);
+  markSeg('opt-draworder', S.drawOrder);
+  // Twin: the other script's kana is the prompt (カ to write か).
+  $('#opt-twin').textContent = S.scripts === 'k' ? 'か' : 'カ';
+  $('#opt-prompt [data-v="sound"]').disabled = !canSpeak();
   markSeg('opt-input', input === 'tiles' ? 'choice' : input === 'board' ? 'type' : input === 'rows' ? 'pad' : input);
   const inLabels = spell ? { type: 'Keys', pad: 'Kana pad', choice: 'Tiles' }
     : reverse ? { type: 'Full chart', pad: 'Row, then kana', choice: 'Pick 4' }
@@ -338,15 +355,16 @@ function renderLaunch() {
   const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell || S.mode === 'words' ? 1 : 3) : [];
   prev.classList.toggle('wordy', spell || S.mode === 'words');
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
-  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell' }[S.mode];
-  const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows' }[input];
+  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell', write: 'Write' }[S.mode];
+  const inTag = write ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
+    : { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows' }[input];
   $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
 
   const quick = $('#quick');
   quick.innerHTML = '';
-  if (spell) return;
+  if (spell || write) return;
   const weak = weakItems();
   if (weak.length >= 5) {
     const b = document.createElement('button');
@@ -487,6 +505,7 @@ const run = {
   layout: null,
   lastCfg: null,
 };
+let runWriter = null;
 
 function startRun(over = {}) {
   const mode = over.mode || S.mode;
@@ -500,8 +519,9 @@ function startRun(over = {}) {
     tag: over.tag || (S.spellScript === 'mix' ? S.spellTag : 'shown'),
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
+    stage: over.stage || null, // Write: a fixed stage for this run (mistake drills use recall)
   };
-  const input = over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
+  const input = mode === 'write' ? 'draw' : over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
   if ((mode === 'spell' || mode === 'words') && !cfg.deck.length) {
     toast('No words match those filters.');
     return;
@@ -513,7 +533,7 @@ function startRun(over = {}) {
   }
   let session;
   try {
-    session = createSession(cfg, { stats: data.stats });
+    session = createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
   } catch (e) {
     toast('No words fit that selection yet. Add more rows.');
     return;
@@ -524,7 +544,7 @@ function startRun(over = {}) {
   run.mode = cfg.mode;
   run.timer = cfg.timer;
   run.input = input;
-  run.layout = mode === 'spell' ? null : buildPadLayout(session);
+  run.layout = mode === 'spell' || mode === 'write' ? null : buildPadLayout(session);
   run.sp = { script: 'h', chunks: [], picked: [], tiles: [], onset: '', small: false, tag: cfg.tag, prompt: cfg.prompt };
   $('#result').hidden = true;
   $('#run').hidden = false;
@@ -543,6 +563,9 @@ function startRun(over = {}) {
   $('#sp-out').hidden = !sp;
   $('#script-tog').hidden = !sp || cfg.tag !== 'hidden';
   $('#run').classList.toggle('spelling', sp);
+  $('#run').classList.toggle('writing', mode === 'write');
+  $('#wpad').hidden = mode !== 'write';
+  if (mode === 'write' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: answerWrite, onLockedTap: () => skipHold() });
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
   if (run.input === 'pad' && !sp) renderPadKeys();
@@ -550,6 +573,7 @@ function startRun(over = {}) {
 }
 
 function inputTopic(mode, input) {
+  if (mode === 'write') return 'draw';
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
   return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
 }
@@ -605,6 +629,7 @@ function nextCard() {
   updateSegs();
 
   if (run.mode === 'spell') return showSpellCard(card);
+  if (run.mode === 'write') return showWriteCard(card);
 
   // With both scripts in play a romaji prompt is ambiguous; say which one.
   const tag = $('#sp-tag-run');
@@ -670,6 +695,11 @@ function tick() {
 
 function answer(correct, given, timedOut = false) {
   if (run.mode === 'spell') return answerSpell(given || '', timedOut);
+  if (run.mode === 'write') {
+    // Out of time or given up: the model draws itself.
+    if (!run.locked) runWriter.reveal();
+    return answerWrite({ correct: false, given: '', types: [], results: null }, timedOut);
+  }
   if (run.locked) return;
   run.locked = true;
   cancelAnimationFrame(run.raf);
@@ -1066,6 +1096,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') { e.preventDefault(); return quitRun(); }
   if (run.mode === 'spell') return spellKey(e);
+  if (run.mode === 'write') return writeKey(e);
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1471,6 +1502,134 @@ function featureDeck(type) {
   return base.filter(has);
 }
 
+// ---- Write run ---------------------------------------------------------------
+
+function writePrompt(card) {
+  if (S.writePrompt === 'twin') {
+    const t = twinOf(card);
+    if (t) return { kind: 'twin', text: t.kana };
+  }
+  if (S.writePrompt === 'sound' && canSpeak()) return { kind: 'sound' };
+  return { kind: 'romaji', text: card.romaji };
+}
+
+function showWriteCard(card) {
+  const p = writePrompt(card);
+  run.wprompt = p.kind;
+  run.wstage = run.lastCfg.stage || (S.writeStage === 'smart' ? stageFor(data.write[card.id]) : S.writeStage);
+  // Romaji and sound do not say which script; with both in play, the tag does.
+  const tag = $('#sp-tag-run');
+  tag.hidden = p.kind === 'twin' || new Set(run.session.deck.map(c => c.script)).size < 2;
+  if (!tag.hidden) {
+    tag.textContent = TAG[card.script];
+    tag.className = 'sp-tag jp';
+  }
+  const g = $('#glyph');
+  g.className = 'glyph';
+  if (p.kind === 'sound') {
+    g.innerHTML = '<button type="button" class="say" aria-label="Hear it again"><svg><use href="#i-sound"/></svg></button>';
+    g.classList.add('heard');
+    g.querySelector('.say').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
+    speak(card.kana);
+  } else {
+    g.textContent = p.text;
+    g.classList.add(p.kind === 'twin' ? 'twin' : 'roma');
+  }
+  void g.offsetWidth;
+  g.classList.add('enter');
+  $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
+  $('#gloss').textContent = '';
+  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', accept: writeAccepts(card, p.kind) });
+  run.shownAt = performance.now();
+  if (run.timer) {
+    run.deadline = run.shownAt + run.timer * 1000 * Math.max(1.5, strokeList(card.kana).length * 0.6);
+    tick();
+  }
+}
+
+// How far one stage can lift a kana: tracing proves less than writing from memory.
+const STAGE_CAP = { trace: 1, guided: 3, recall: MAX_BOX };
+const DRILLABLE = new Set(ITEMS.map(i => i.kana));
+
+function answerWrite(res, timedOut = false) {
+  if (run.locked) return;
+  run.locked = true;
+  cancelAnimationFrame(run.raf);
+  const card = run.card;
+  const ms = Math.round(performance.now() - run.shownAt);
+  const correct = !!res.correct;
+  const types = res.types || [];
+  // Right shape, wrong order: nothing different was written, so no "you wrote".
+  const given = (res.given || '').replace(/\?/g, '');
+  run.session.record(card, { correct, ms, given: correct || given === card.kana ? '' : given, timedOut, types: correct ? [] : types, slips: types });
+
+  const prev = data.write[card.id];
+  const stat = grade(prev, { correct, ms: writeMs(ms, strokeList(card.kana).length), timer: run.timer });
+  stat.box = Math.min(stat.box, Math.max(prev ? prev.box : 0, STAGE_CAP[run.wstage]));
+  stat.slips = { ...(prev && prev.slips) };
+  for (const t of types) stat.slips[t] = (stat.slips[t] || 0) + 1;
+  data.write[card.id] = stat;
+  if (!correct) for (const t of types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
+  // A different kana written in the same script is a mix-up, as in reading.
+  for (const r of res.results || []) {
+    if (r.got && r.got !== r.want && DRILLABLE.has(r.got) && DRILLABLE.has(r.want) && toHiragana(r.got) !== toHiragana(r.want)) {
+      const k = confusionKey(r.want, r.got);
+      data.confusions[k] = (data.confusions[k] || 0) + 1;
+    }
+  }
+  store.logDay(correct, ms);
+  store.save();
+  updateSegs();
+
+  const g = $('#glyph');
+  const ans = $('#answer');
+  ans.className = 'answer sp-ans';
+  if (correct) {
+    g.classList.add('ok');
+    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(card.kana)}</span><span>${esc(card.romaji)}</span></div>`;
+  } else {
+    g.classList.remove('enter');
+    void g.offsetWidth;
+    g.classList.add('shake');
+    const given = (res.given || '').includes('?') ? '' : res.given;
+    const you = given && given !== card.kana ? `<span class="you jp">${esc(given)}</span>` : '';
+    const chips = types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    ans.innerHTML = `<div class="w-line"><i class="seal" aria-hidden="true"></i><button type="button" class="w-key jp" aria-label="Hear ${esc(card.kana)}">${esc(card.kana)}</button><span>${esc(card.romaji)}</span>${you}</div>${chips ? `<div class="mchips">${chips}</div>` : ''}`;
+    ans.querySelector('.w-key').addEventListener('click', e => { e.stopPropagation(); speak(card.kana); });
+    if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
+  }
+  if (S.speak) speak(card.kana);
+  // A miss waits for the model to finish drawing itself.
+  const hold = correct ? S.autoAdvance + 350 : S.revealHold + 600 + totalTime(card.kana) * 1000;
+  run.advanceAt = performance.now() + 300;
+  run.advanceId = setTimeout(nextCard, hold);
+}
+
+function writeKey(e) {
+  if (run.locked) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey) {
+    if (e.key.toLowerCase() === 'z') { e.preventDefault(); runWriter.undo(); }
+    return;
+  }
+  if (e.key === 'Enter') { e.preventDefault(); runWriter.submit(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); runWriter.undo(); }
+  else if (e.key === ' ') { e.preventDefault(); answer(false, null); }
+}
+
+// The kana that most often had this slip, written from memory.
+function drillWrite(type) {
+  const pool = ITEMS.filter(i => data.write[i.id]?.slips?.[type])
+    .sort((a, b) => data.write[b.id].slips[type] - data.write[a.id].slips[type])
+    .slice(0, 20);
+  if (!pool.length) return;
+  closeSheet();
+  startRun({ mode: 'write', pool, order: 'shuffle', length: 20, stage: 'recall' });
+}
+
 // ---- Results ---------------------------------------------------------------
 
 function finishRun() {
@@ -1526,16 +1685,18 @@ function mistakeBars(counts, { drill = false } = {}) {
 function renderRunMistakes(hist, sum) {
   const box = $('#res-mist');
   const isSpell = run.mode === 'spell';
+  const isWrite = run.mode === 'write';
   $('#save-misses').hidden = !isSpell || !sum.missed.length;
   $('#save-misses').disabled = false;
   $('#save-misses').textContent = 'Save misses';
-  box.hidden = !isSpell;
-  if (!isSpell) return;
+  box.hidden = !isSpell && !isWrite;
+  if (box.hidden) return;
+  // Write counts slips too, so Shape only still shows what slipped.
   const counts = {};
-  for (const h of hist) for (const t of h.types || []) counts[t] = (counts[t] || 0) + 1;
+  for (const h of hist) for (const t of (isWrite ? h.slips : h.types) || []) counts[t] = (counts[t] || 0) + 1;
   box.innerHTML = mistakeBars(counts, { drill: true });
   box.hidden = !box.innerHTML;
-  box.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
+  box.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => (isWrite ? drillWrite : drillType)(b.dataset.type)));
 }
 
 function drillType(type) {
@@ -1617,8 +1778,9 @@ function renderChart() {
 // dot where each stroke starts.
 function cellHtml(c) {
   if (!c) return '<span class="kcell gap" aria-hidden="true"></span>';
-  const face = S.chartView === 'strokes' ? strokeSvg(c.kana, { label: c.kana }) : `<b>${c.kana}</b>`;
-  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c)}%">${face}<span>${esc(c.romaji)}</span></button>`;
+  const strokes = S.chartView === 'strokes';
+  const face = strokes ? strokeSvg(c.kana, { label: c.kana }) : `<b>${c.kana}</b>`;
+  return `<button type="button" class="kcell" data-id="${esc(c.id)}" style="--m:${masteryPct(c, strokes ? data.write : data.stats)}%">${face}<span>${esc(c.romaji)}</span></button>`;
 }
 
 $$('#chart-script button').forEach(b => b.addEventListener('click', () => { chartScript = b.dataset.script; renderChart(); }));
@@ -1780,6 +1942,8 @@ function openSettings() {
       <div class="set-row"><span>Read aloud</span>${switchHtml('s-speak', S.speak)}</div>
       <div class="set-row"><span>Vibrate on miss</span>${switchHtml('s-hap', S.haptics)}</div>
       <div class="set-row"><span>Hepburn only <small class="lbl">no si, tu, hu</small></span>${switchHtml('s-strict', S.strict)}</div>
+      <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
+      <div class="set-row"><span>Stroke data</span><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
           <button type="button" id="s-export">Export</button>
@@ -1798,6 +1962,7 @@ function openSettings() {
   bindS('s-font', 'font', String, () => { applyTheme(); route(); });
   bindS('s-adv', 'autoAdvance', Number);
   bindS('s-goal', 'goal', Number, renderToday);
+  bindS('s-order', 'drawOrder', String);
   const bindSwitch = (id, key) => {
     const el = body.querySelector(`#${id}`);
     el.addEventListener('click', () => {
@@ -1921,6 +2086,11 @@ function renderStats() {
   mist.innerHTML = mistakeBars(data.mistakes, { drill: true })
     || `<div class="sample" aria-label="No spelling mistakes yet">${mistakeBars({ long: 3, small: 2, script: 1 })}</div>`;
   mist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
+
+  const wmist = $('#wmist');
+  wmist.innerHTML = mistakeBars(data.writeMistakes, { drill: true })
+    || `<div class="sample" aria-label="No writing mistakes yet">${mistakeBars({ order: 3, direction: 2, shape: 1 })}</div>`;
+  wmist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillWrite(b.dataset.type)));
 
   const mix = $('#mixups');
   const conf = topConfusions(6);

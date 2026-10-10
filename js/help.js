@@ -1,4 +1,4 @@
-import { strokeSvg } from './stroke-svg.js';
+import { strokeSvg, guideSvg, strokeList } from './stroke-svg.js';
 
 // Help topics. Each step pairs a small animated demo with one short line:
 // the demo carries the explanation, the line only names what to do.
@@ -18,6 +18,10 @@ export const TO = ar;
 const bad = s => `<span class="dbad">${s}</span>`;
 // A kana drawing itself, stroke by stroke.
 const draw = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { kind: 'anim', ...opts })}</span>`;
+const still = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { guide: true, ...opts })}</span>`;
+// A small kana as it should be written: in the lower-left quarter of the box.
+const quarter = big => `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}<g transform="translate(4 54) scale(.46)" style="--sw:12">${strokeList(big).map(x => `<path d="${x.d}"/>`).join('')}</g></svg></span>`;
+const emptyBox = `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}</svg></span>`;
 const row = (...parts) => `<div class="demo">${parts.map((x, i) => `<span class="ds" style="--d:${i}">${x}</span>`).join('')}</div>`;
 
 export const TOPICS = {
@@ -62,6 +66,24 @@ export const TOPICS = {
       [row(out('せんせい'), '<span class="dvs">vs</span>', out('パーティー')), 'Long vowel: written out vs ー'],
       [row(out('ティ'), out('ファ'), out('ウォ'), out('ヴァ')), 'Extended sounds use a small kana'],
       [row(tag('?'), ro('kicchin'), ar, out('キッチン')), 'Hidden tag: you pick the script'],
+    ],
+  },
+  write: {
+    title: 'Write',
+    steps: [
+      [row(ro('ka'), ar, draw('か', { guide: true })), 'Write the kana, stroke by stroke'],
+      [row(still('あ', { kind: 'ghost' }), still('あ', { kind: 'frame', upto: 1 }), emptyBox), 'Trace, then guided, then from memory'],
+      [row(draw('シ'), '<span class="dvs">vs</span>', draw('ツ')), 'シ rises, ツ falls'],
+      [row(`<span class="mchip">Stroke order</span>`, `<span class="mchip">Direction</span>`), 'Wrong order or direction is a miss'],
+    ],
+  },
+  draw: {
+    title: 'Writing box',
+    steps: [
+      [row(p('Undo'), p('Clear'), on('OK')), 'Undo takes back a stroke'],
+      [row(quarter('や')), 'Small kana sit low and left'],
+      [row(still('き', { kind: 'order' }), quarter('や')), 'One box per kana'],
+      [row(k('Enter')), 'Submit, or wait a moment'],
     ],
   },
   keys: {
@@ -145,6 +167,7 @@ export const TOPICS = {
       [row(`<span class="dtile jp">ぬ</span>`, ar, `<span class="dsnd">&#9834;</span>`), 'Tap to hear and see details'],
       [row(`<span class="jp f-gothic dfont">さ</span>`, `<span class="jp f-mincho dfont">さ</span>`, `<span class="jp f-textbook dfont">さ</span>`, `<span class="jp f-round dfont">さ</span>`), 'Compare typefaces: handwriting differs from print'],
       [row(draw('あ', { numbers: true, guide: true })), 'Strokes: order, and where each starts'],
+      [row(p('Write'), ar, still('あ', { kind: 'ghost' })), 'Write: trace, guided, from memory'],
     ],
   },
   stats: {
@@ -165,7 +188,7 @@ export const TOPICS = {
   },
 };
 
-export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
+export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'write', 'draw', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
 
 export function renderTopic(id, max = Infinity) {
   const t = TOPICS[id];
@@ -173,7 +196,7 @@ export function renderTopic(id, max = Infinity) {
   return `<ol class="steps">${t.steps.slice(0, max).map(([demo, line], i) => `<li style="--i:${i}">${demo}<span class="sline">${line}</span></li>`).join('')}</ol>`;
 }
 
-// The four drills on the chooser. Lines stay at 6 words or fewer; the
+// The five drills on the chooser. Lines stay at 6 words or fewer; the
 // example carries the explanation.
 const TO_EX = '<i class="to" role="img" aria-label="to"></i>';
 export const MODES = [
@@ -181,4 +204,5 @@ export const MODES = [
   { id: 'reverse', name: 'Find', line: 'Reading to kana.', ex: `ka${TO_EX}<i class="jp">か</i>` },
   { id: 'words', name: 'Words', line: 'Read whole words.', ex: `<i class="jp">ねこ</i>${TO_EX}neko` },
   { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: `koohii${TO_EX}<i class="jp">コーヒー</i>` },
+  { id: 'write', name: 'Write', line: 'Write it, stroke by stroke.', ex: `ka${TO_EX}<i class="mc-sv">${strokeSvg('か', { kind: 'anim', speed: 0.8 })}</i>` },
 ];

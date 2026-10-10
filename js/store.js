@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
   scripts: 'h', // which script the row picker drills: h | k | both
   font: 'gothic', // gothic | mincho | textbook | round
-  mode: 'recall', // recall | reverse | words
+  mode: 'recall', // recall | reverse | words | spell | write
   input: 'auto', // auto | type | pad | choice
   order: 'smart', // smart | shuffle | chart
   timer: 5, // seconds per card, 0 = untimed
@@ -28,6 +28,8 @@ export const DEFAULT_SETTINGS = {
   reverseInput: 'auto', // auto | board (full chart) | rows (row, then kana) | pick (4 options)
   chartView: 'font', // font | strokes
   drawOrder: 'strict', // strict | shape: are stroke order and direction slips misses?
+  writeStage: 'smart', // smart | trace | guided | recall
+  writePrompt: 'romaji', // romaji | sound | twin (ア for あ)
 };
 
 const DEFAULT = () => ({
@@ -40,6 +42,8 @@ const DEFAULT = () => ({
   runs: [],
   spellMisses: [],
   mistakes: {},
+  write: {}, // writing stats per kana, kept apart from reading
+  writeMistakes: {},
   tips: {},
 });
 

@@ -901,3 +901,32 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .practice-head .seg { flex: 1; min-width: 220px; }
 .practice-prompt { text-align: center; font-family: var(--mono); font-size: 30px; font-weight: 300; letter-spacing: -.02em; margin-bottom: 10px; }
 #p-writer { --wbox: 320px; }
+
+/* ---- Write drill ---------------------------------------------------------- */
+.run.writing .stage { gap: 4px; padding-block: 2px 0; }
+.run.writing .glyph.roma { font-size: clamp(44px, min(13vw, 9vh), 88px); }
+.run.writing .glyph.twin { font-size: clamp(56px, min(16vw, 11vh), 112px); }
+.glyph.heard { background: none; color: var(--ink); padding: 0; margin: 0; }
+.glyph .say { width: clamp(64px, 10vh, 88px); height: clamp(64px, 10vh, 88px); border-radius: 99px; background: var(--raise); display: grid; place-items: center; color: var(--ink); }
+.glyph .say svg { width: 44%; height: 44%; }
+@media (hover: hover) { .glyph .say:hover { background: var(--line); } }
+.run.writing .answer { min-height: 30px; }
+.w-line { display: flex; align-items: center; justify-content: center; gap: 12px; font-family: var(--mono); font-size: 18px; flex-wrap: wrap; }
+.w-key { font-family: var(--kana); font-weight: 700; font-size: 28px; line-height: 1; padding: 3px 8px; border-radius: 8px; }
+.answer .you.jp { font-family: var(--kana); font-size: 20px; text-decoration-thickness: 2px; }
+#wpad { --wbox: min(80vw, 42vh, 360px); }
+.run.writing .input-zone { padding-bottom: 14px; }
+.run.writing .run-foot { display: none; }
+
+.mode-cards .mcard:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 150px; }
+.mc-sv { display: inline-block; width: 1.9em; vertical-align: middle; margin: -.6em 0 -.5em; --sw: 7; }
+.mcard.on .mc-sv .sv { color: var(--on-ink); }
+.seg button.mono { font-family: var(--mono); font-size: 13px; }
+#opt-prompt svg { width: 17px; height: 17px; }
+#opt-prompt .jp { font-family: var(--kana); font-weight: 700; font-size: 16px; }
+.credit { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+@media (max-width: 640px) {
+  .mode-cards .mcard:last-child:nth-child(odd) { min-height: 112px; }
+}
+.setup-mode .mc-sv, .md-head .mc-sv { width: 1.6em; margin: -.4em 0 -.3em; }
+.setup-mode span { padding-block: .3em; }
