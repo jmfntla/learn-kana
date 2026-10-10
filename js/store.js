@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   wordsInc: { dakuten: true, yoon: true, 'yoon-d': true, sokuon: true, long: true, loan: false },
   reverseInput: 'auto', // auto | board (full chart) | rows (row, then kana) | pick (4 options)
   chartView: 'font', // font | strokes
+  drawOrder: 'strict', // strict | shape: are stroke order and direction slips misses?
 };
 
 const DEFAULT = () => ({

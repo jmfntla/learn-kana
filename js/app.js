@@ -10,6 +10,7 @@ import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
 import { strokeSvg, strokeFrames } from './stroke-svg.js';
+import { createWriter } from './ink.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -1040,6 +1041,8 @@ function markChoices(given) {
 document.addEventListener('keydown', e => {
   if (!$('#sheet').hidden) {
     if (e.key === 'Escape') closeSheet();
+    else if (sheetWriter && e.key === 'Enter') { e.preventDefault(); sheetWriter.submit(); }
+    else if (sheetWriter && e.key === 'Backspace') { e.preventDefault(); sheetWriter.undo(); }
     return;
   }
   if (e.key === '?' && !(e.target.matches && e.target.matches('input'))) {
@@ -1657,7 +1660,10 @@ function openDetail(item) {
     </div>
     <div class="strokes-blk${[...item.kana].length > 1 ? ' multi' : ''}">
       <button type="button" class="sv-stage" id="d-play" aria-label="Play the stroke order">${strokeSvg(item.kana, { kind: 'anim', ghost: true, guide: true, numbers: true })}<svg class="sv-replay" aria-hidden="true"><use href="#i-replay"/></svg></button>
-      <div class="frames" aria-hidden="true">${strokeFrames(item.kana)}</div>
+      <div class="strokes-r">
+        <div class="frames" aria-hidden="true">${strokeFrames(item.kana)}</div>
+        <button type="button" class="ghost d-write" id="d-write">Write</button>
+      </div>
     </div>
     <div class="fonts4">
       <div><b class="f-gothic">${item.kana}</b><span>Gothic</span></div>
@@ -1677,6 +1683,7 @@ function openDetail(item) {
       <button type="button" class="ghost" id="d-look" ${looks.length ? '' : 'disabled'}>Drill lookalikes</button>
     </div>`;
   body.querySelector('#d-say').addEventListener('click', () => speak(item.kana));
+  body.querySelector('#d-write').addEventListener('click', () => openPractice(item));
   body.querySelector('#d-play').addEventListener('click', e => {
     // A fresh copy restarts the drawing.
     const old = e.currentTarget.querySelector('.sv-anim');
@@ -1698,6 +1705,40 @@ function openDetail(item) {
   openSheet();
 }
 
+// ---- Write practice (detail sheet) -----------------------------------------
+// Trace, then Guided, then Recall: a clean pass moves up a stage. Nothing here
+// counts towards stats.
+
+const STAGES = [['trace', 'Trace'], ['guided', 'Guided'], ['recall', 'Recall']];
+let sheetWriter = null;
+
+function openPractice(item, stage = 'trace') {
+  const body = $('#sheet-body');
+  sheetWriter?.destroy();
+  body.innerHTML = `
+    <h2 id="sheet-title" class="sr">${esc(item.kana)}</h2>
+    <div class="practice-head">
+      <button type="button" class="back-modes" id="p-back"><svg><use href="#i-back"/></svg><span class="jp">${item.kana}</span></button>
+      ${segHtml('p-stage', STAGES, stage)}
+    </div>
+    <div class="practice-prompt"><span>${esc(item.romaji)}</span></div>
+    <div id="p-writer"></div>`;
+  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape' });
+  sheetWriter = createWriter(body.querySelector('#p-writer'), {
+    onLockedTap: again,
+    onDone: res => {
+      if (res.correct && stage !== 'recall') {
+        const nextStage = STAGES[STAGES.findIndex(x => x[0] === stage) + 1][0];
+        setTimeout(() => { if (sheetWriter && $('#p-writer')) openPractice(item, nextStage); }, 900);
+      }
+    },
+  });
+  again();
+  body.querySelector('#p-back').addEventListener('click', () => { sheetWriter?.destroy(); sheetWriter = null; openDetail(item); });
+  body.querySelectorAll('#p-stage button').forEach(b => b.addEventListener('click', () => openPractice(item, b.dataset.v)));
+  if ($('#sheet').hidden) openSheet();
+}
+
 let sheetReturn = null;
 function openSheet() {
   sheetReturn = document.activeElement;
@@ -1708,6 +1749,8 @@ function closeSheet() {
   if ($('#sheet').hidden) return;
   $('#sheet').hidden = true;
   $('#sheet').classList.remove('help');
+  sheetWriter?.destroy();
+  sheetWriter = null;
   if (sheetReturn && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
   if (!$('#run').hidden) {
     resumeRun();
