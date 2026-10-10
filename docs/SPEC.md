@@ -266,3 +266,4 @@ Storage failures fall back to memory. Export writes the same JSON; import valida
 * No build step; ES modules. Logic modules (`data`, `romaji`, `engine`) have no DOM access and are unit tested with `node --test`.
 * Layout tested at 390 px and 1360 px, light and dark.
 * `prefers-reduced-motion` disables animation. Focus rings visible. Dialogs close on Esc.
+* Handwriting thresholds live in `TUNING` (`js/handwriting.js`). `?record` opens a dev-only recorder; `node scripts/ink-report.mjs` scores recorded samples and tries other thresholds (see `tests/fixtures/ink/README.md`).

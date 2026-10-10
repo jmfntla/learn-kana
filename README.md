@@ -5,7 +5,11 @@ Hiragana and katakana reading drills. Tap pad for phones, keys for desktop.
 ```
 npm start      # serves on http://localhost:8080
 npm test       # unit tests, no dependencies
+node scripts/ink-report.mjs   # handwriting checker against recorded samples
 ```
+
+Record handwriting for that report at `/?record` (dev only, see [tests/fixtures/ink/README.md](tests/fixtures/ink/README.md)).
+
 
 Static files, no build. Deploy the repo root to any static host.
 

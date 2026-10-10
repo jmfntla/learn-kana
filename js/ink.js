@@ -3,6 +3,7 @@
 //   trace   the model in grey underneath; each stroke is checked as it lands
 //   guided  an empty box; each stroke is checked as it lands, a hint after two misses
 //   recall  an empty box; the whole answer is graded on OK
+//   record  an empty box; OK hands back the strokes, ungraded (?record)
 // Ink lives in the 109 box KanjiVG uses, so it compares with the model as is.
 import { BOX, strokesOf, templatesOf } from './strokes.js';
 import { strokeSvg, guideSvg, strokeList, timing } from './stroke-svg.js';
@@ -52,6 +53,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
       hinted: false,
       slips: new Set(),
       locked: false,
+      pointer: '',
     };
     root.dataset.stage = stage;
     root.classList.remove('done');
@@ -67,7 +69,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     model.classList.remove('sv-anim');
     renderModel();
     renderCells();
-    root.querySelector('[data-ok]').hidden = st.stage !== 'recall';
+    root.querySelector('[data-ok]').hidden = st.stage !== 'recall' && st.stage !== 'record';
     onChange();
   }
 
@@ -77,7 +79,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     const ch = st.chars[st.at];
     let html = '';
     if (st.stage === 'trace') html += strokeSvg(ch, { kind: 'ghost' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-    if (st.stage !== 'recall') {
+    if (st.stage === 'trace' || st.stage === 'guided') {
       const s = strokes()[st.next];
       if (s && (st.stage === 'trace' || st.misses >= 2)) html += `<circle class="w-start" cx="${r1(s[0][0])}" cy="${r1(s[0][1])}" r="4.2"/>`;
     }
@@ -109,6 +111,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     const el = document.createElementNS(NS, 'path');
     inkG.appendChild(el);
     live = { id: e.pointerId, pts: [toBox(e)], el };
+    st.pointer = e.pointerType;
     el.setAttribute('d', dOf(live.pts));
   });
 
@@ -128,11 +131,11 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     const { pts, el } = live;
     live = null;
     if (st.locked) { el.remove(); return; }
-    if (st.stage === 'recall') {
+    if (st.stage === 'recall' || st.stage === 'record') {
       st.cells[st.at].push(pts);
       renderCells();
       onChange();
-      idle = setTimeout(autoNext, 650);
+      if (st.stage === 'recall') idle = setTimeout(autoNext, 650);
       return;
     }
     liveCheck(pts, el);
@@ -207,9 +210,14 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   function submit() {
     if (!st || st.locked) return;
     clearTimeout(idle);
-    if (st.stage !== 'recall') return;
+    if (st.stage !== 'recall' && st.stage !== 'record') return;
     if (!st.cells.some(c => c.length)) return;
     if (st.at < st.chars.length - 1 && !st.cells[st.at + 1].length) { select(st.at + 1); return; }
+    if (st.stage === 'record') {
+      st.locked = true;
+      onDone({ cells: st.cells.map(c => c.map(s => s.map(([x, y]) => [r1(x), r1(y)]))), pointer: st.pointer });
+      return;
+    }
     const g = grade(st.cells, st.text, { strict: st.strict, accept: st.accept });
     finish({ ...g });
   }
@@ -271,7 +279,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
 
   // ---- Keys -------------------------------------------------------------------
   function select(i) {
-    if (!st || st.locked || st.stage !== 'recall' || i === st.at) return;
+    if (!st || st.locked || (st.stage !== 'recall' && st.stage !== 'record') || i === st.at) return;
     clearTimeout(idle);
     st.at = i;
     render();
@@ -280,7 +288,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   function undo() {
     if (!st || st.locked) return;
     clearTimeout(idle);
-    if (st.stage === 'recall') {
+    if (st.stage === 'recall' || st.stage === 'record') {
       if (!st.cells[st.at].length && st.at > 0) { select(st.at - 1); return; }
       st.cells[st.at].pop();
     } else if (st.next > 0) {
@@ -295,7 +303,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     if (!st || st.locked) return;
     clearTimeout(idle);
     st.cells[st.at] = [];
-    if (st.stage !== 'recall') { st.next = 0; st.misses = 0; }
+    if (st.stage === 'trace' || st.stage === 'guided') { st.next = 0; st.misses = 0; }
     render();
   }
 

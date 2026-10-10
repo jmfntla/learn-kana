@@ -11,6 +11,7 @@ import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
 import { strokeSvg, strokeFrames, strokeList, totalTime } from './stroke-svg.js';
 import { createWriter } from './ink.js';
+import { startRecorder } from './recorder.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -2209,6 +2210,8 @@ function toast(text) {
 applyTheme();
 renderToday();
 route();
+// Dev only: record handwriting samples for tuning (js/recorder.js).
+if (new URLSearchParams(location.search).has('record')) startRecorder();
 primeVoices();
 coarse.addEventListener?.('change', () => renderLaunch());
 window.addEventListener('pagehide', store.flush);

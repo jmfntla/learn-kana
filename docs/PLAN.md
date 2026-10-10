@@ -32,7 +32,7 @@ PWA manifest, service worker, icons, CI running the tests, private GitHub repo.
 ## Phase 5 - Next
 | Item | Why |
 | --- | --- |
-| Tune the checker on recorded handwriting (dev-only recorder) | Synthetic samples only so far |
+| Record handwriting from several people and devices, tune `TUNING` | The checker is tuned on synthetic samples only |
 | Audio mode: hear it, pick the kana | Listening |
 | Spaced review queue across days ("due today") | Long-term retention |
 | Optional sync (export to a gist or a small KV) | Multiple devices |
@@ -52,6 +52,8 @@ Research: [research/STROKES.md](research/STROKES.md).
 | Write drill, writing stats, mistakes, help | `js/app.js`, `js/help.js` |
 | Tests on seeded synthetic handwriting | `tests/strokes.test.js`, `tests/handwriting.test.js` |
 | Draw as an answer input in Find and Spell | `js/app.js` |
+| Handwriting recorder (`?record`), tuning report, recorded-sample test | `js/recorder.js`, `scripts/ink-report.mjs`, `tests/recorded.test.js` |
+| QA at 390 x 844 and 375 x 667, light and dark: no horizontal scroll, box and keys on screen | browser pane |
 
 ## Acceptance checks
 * `npm test` green.

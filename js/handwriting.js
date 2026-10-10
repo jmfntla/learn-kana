@@ -9,6 +9,19 @@ import { toHiragana } from './romaji.js';
 
 const N = 20; // points per stroke after resampling
 
+// Every threshold in one place, so scripts/ink-report.mjs can try others
+// against recorded handwriting. Distances are in units of the drawing's size.
+export const TUNING = {
+  live: 15, // Trace/Guided: mean distance (109 box units) a stroke may stray
+  backwards: 0.75, // a stroke is backwards when reversed fits this much better (live)
+  accept: 0.2, // past this the drawing is not the target, whatever else it is
+  unreadable: 0.26, // past this it is not any kana
+  tie: 0.008, // the target wins a near-tie by this much
+  twin: 1.2, // ...and by this ratio against its script twin (へ/ヘ)
+  reversed: 0.7, // recall: reversed fits this much better: direction slip
+  small: { size: 0.6, top: 0.4, right: 0.68 }, // small kana: max size, top below, right edge before (box fractions)
+};
+
 export function resample(pts, n = N) {
   if (!pts.length) return [];
   const len = pathLength(pts);
@@ -54,17 +67,17 @@ export function checkStroke(user, strokes, done, { leniency = 1 } = {}) {
   const lenU = pathLength(user);
   const u = resample(user);
   const t = resample(target);
-  const tol = 15 * leniency;
+  const tol = TUNING.live * leniency;
   const fwd = meanDist(u, t);
   const rev = meanDist(reversed(u), t);
   const dot = lenT < 16;
   const ends = Math.hypot(u[0][0] - t[0][0], u[0][1] - t[0][1]) <= tol * 1.7 && Math.hypot(u.at(-1)[0] - t.at(-1)[0], u.at(-1)[1] - t.at(-1)[1]) <= tol * 1.7;
   const length = dot ? lenU < 34 : lenU >= lenT * 0.45 && lenU <= lenT * 1.9 + 10;
-  if (!dot && !isClosed(target) && rev <= tol && rev < fwd * 0.75) return { ok: false, reversed: true };
+  if (!dot && !isClosed(target) && rev <= tol && rev < fwd * TUNING.backwards) return { ok: false, reversed: true };
   // A later stroke that fits clearly better was probably meant: an order slip.
   for (let j = done + 1; j < strokes.length; j += 1) {
     const d = meanDist(u, resample(strokes[j]));
-    if (d <= tol && d < fwd * 0.75) return { ok: false, early: j };
+    if (d <= tol && d < fwd * TUNING.backwards) return { ok: false, early: j };
   }
   const closedOk = isClosed(target) && Math.min(fwd, rev) <= tol; // ゜ either way round
   return { ok: (fwd <= tol || closedOk) && (ends || closedOk || dot) && length, dist: fwd };
@@ -172,11 +185,10 @@ export const CANDIDATES = STROKE_CHARS.filter(c => c !== '゛' && c !== '゜');
 // its right third. Full-size kana reach the top or the right side, however
 // compact (ツ) or flat (エ) they are.
 export function drawnSmall(box) {
-  return !!box && box.size <= BOX * 0.6 && box.y0 >= BOX * 0.4 && box.x1 <= BOX * 0.68;
+  const { size, top, right } = TUNING.small;
+  return !!box && box.size <= BOX * size && box.y0 >= BOX * top && box.x1 <= BOX * right;
 }
 
-const ACCEPT = 0.2; // past this the drawing is not the target, whatever else it is
-const UNREADABLE = 0.26;
 
 // Grades one box of writing against `want`. `accept` lists other characters
 // that also count (ぢ for the prompt "ji" accepts じ).
@@ -201,14 +213,14 @@ export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES }
   let target = null;
   for (const c of wanted) {
     const r = scores.get(c);
-    if (!r || r.cost > ACCEPT) continue;
+    if (!r || r.cost > TUNING.accept) continue;
     const twin = toHiragana(bestChar) === toHiragana(c);
-    const near = r.cost <= best.cost + 0.008 || (twin && r.cost <= best.cost * 1.2 + 0.01);
+    const near = r.cost <= best.cost + TUNING.tie || (twin && r.cost <= best.cost * TUNING.twin + 0.01);
     if (near && (!target || r.cost < target[1].cost)) target = [c, r];
   }
 
   if (!target) {
-    out.got = best.cost <= UNREADABLE ? sized(bestChar) : '';
+    out.got = best.cost <= TUNING.unreadable ? sized(bestChar) : '';
     out.dist = best.cost;
     // Too rough to accept, even when the target is the nearest thing to it.
     const t = out.got && !wanted.includes(out.got) ? classifyPair(out.got, want) : 'other';
@@ -250,7 +262,7 @@ export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES }
     const t = r.tmpl.strokes[j];
     if (r.tmpl.lens[j] < 0.25 || isClosed(t)) return;
     const { fwd, rev } = r.pairs[i][j];
-    if (rev < fwd * 0.7) out.reversed.push(i);
+    if (rev < fwd * TUNING.reversed) out.reversed.push(i);
   });
   const types = [];
   if (out.extra.length || out.missing.length) types.push('shape');

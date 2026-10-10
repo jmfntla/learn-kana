@@ -37,7 +37,7 @@ test('empty-state dimming never lands on buttons', () => {
 
 test('no arrow characters anywhere users or readers see', () => {
   // Arrows are banned (CLAUDE.md, rule 1). CLAUDE.md itself names them to define the rule.
-  const files = ['index.html', 'js/app.js', 'js/help.js', 'js/data.js', 'js/spell-data.js', 'js/words-data.js', 'js/romaji.js', 'js/ime.js', 'js/engine.js', 'js/mistakes.js', 'js/strokes.js', 'js/stroke-svg.js', 'js/handwriting.js', 'js/ink.js', 'css/app.css', 'README.md', 'docs/SPEC.md', 'docs/PLAN.md', 'docs/research/KANA-USAGE.md', 'docs/research/STROKES.md', 'docs/research/REFERENCE.md', 'docs/research/styles.html'];
+  const files = ['index.html', 'js/app.js', 'js/help.js', 'js/data.js', 'js/spell-data.js', 'js/words-data.js', 'js/romaji.js', 'js/ime.js', 'js/engine.js', 'js/mistakes.js', 'js/strokes.js', 'js/stroke-svg.js', 'js/handwriting.js', 'js/ink.js', 'js/recorder.js', 'css/app.css', 'README.md', 'docs/SPEC.md', 'docs/PLAN.md', 'docs/research/KANA-USAGE.md', 'docs/research/STROKES.md', 'docs/research/REFERENCE.md', 'docs/research/styles.html'];
   const banned = /→|←|⇄|⇒|&rarr;|&larr;|&harr;|&#8592;|&#8594;|\\u2192|\\u2190|[^<!-]->(?!\s*$)/;
   for (const f of files) {
     const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
