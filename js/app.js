@@ -1,12 +1,13 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript } from './data.js';
 import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
-import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, wordsFor, MAX_BOX } from './engine.js';
+import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX } from './engine.js';
 import * as store from './store.js';
 import { speak, primeVoices } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
 import { convert, settle, PAD_ONSETS, PAD_NUCLEI, padValid, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
+import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
 
 const $ = sel => document.querySelector(sel);
@@ -317,7 +318,7 @@ function renderLaunch() {
   let count = pool.length;
   let unit = 'kana';
   if (S.mode === 'words') {
-    count = pool.length ? wordsFor(pool).words.length : 0;
+    count = currentWordsDeck().length;
     unit = 'words';
   }
   const spellWords = spell ? currentSpellDeck() : [];
@@ -331,9 +332,9 @@ function renderLaunch() {
   $('.dock-n').lastChild.textContent = ` ${unit}`;
 
   const prev = $('#pool-preview');
-  const src = spell ? spellWords : pool;
-  const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell ? 1 : 3) : [];
-  prev.classList.toggle('wordy', spell);
+  const src = spell ? spellWords : S.mode === 'words' ? currentWordsDeck() : pool;
+  const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell || S.mode === 'words' ? 1 : 3) : [];
+  prev.classList.toggle('wordy', spell || S.mode === 'words');
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
   const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell' }[S.mode];
   const inTag = { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Row → kana' }[input];
@@ -366,12 +367,52 @@ function renderDrill() {
   const m = MODES.find(x => x.id === S.mode);
   $('#setup-mode').innerHTML = `<b>${esc(m.name)}</b><span>${m.ex}</span>`;
   const spell = S.mode === 'spell';
-  $('.picker').hidden = spell;
+  const words = S.mode === 'words';
+  $('.picker').hidden = spell || words;
   $('#spell-setup').hidden = !spell;
+  $('#words-setup').hidden = !words;
   if (spell) renderSpellSetup();
+  else if (words) renderWordsSetup();
   else renderPicker();
   renderLaunch();
 }
+
+// ---- Words setup -------------------------------------------------------------
+// Base kana are always in; the learner adds feature groups instead of rows.
+
+function currentWordsDeck() {
+  return wordsDeck({ script: S.wordsScript, inc: S.wordsInc });
+}
+
+// ー and loanword sounds belong to katakana; off for hiragana-only drills.
+function featureApplies(id) {
+  return S.wordsScript !== 'h' || (id !== 'long' && id !== 'loan');
+}
+
+function renderWordsSetup() {
+  markSeg('w-script', S.wordsScript);
+  $('#w-inc').innerHTML = `<span class="chip on fixed"><span class="jp">あ</span>Base</span>` + FEATURES.map(f => {
+    const ok = featureApplies(f.id);
+    return `<button type="button" class="chip${ok && S.wordsInc[f.id] ? ' on' : ''}" data-f="${f.id}"${ok ? '' : ' disabled'} aria-pressed="${!!(ok && S.wordsInc[f.id])}"><span class="jp">${f.ex}</span>${esc(f.label)}</button>`;
+  }).join('');
+  const deck = currentWordsDeck();
+  const sample = [...deck].sort(() => Math.random() - 0.5).slice(0, 6);
+  $('#w-preview').innerHTML = sample.map(w => `<div class="spc"><span class="spc-p">${esc(w.romaji)}<small>${esc(w.gloss)}</small></span><span class="spc-a jp">${w.kana}</span></div>`).join('')
+    || '<div class="spc sample" aria-label="No matching words"><span class="spc-p">&middot;&middot;&middot;</span><span class="spc-a jp">&middot;&middot;&middot;</span></div>';
+}
+
+$$('#w-script button').forEach(b => b.addEventListener('click', () => {
+  S.wordsScript = b.dataset.v;
+  store.save();
+  renderDrill();
+}));
+$('#w-inc').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]');
+  if (!b || b.disabled) return;
+  S.wordsInc = { ...S.wordsInc, [b.dataset.f]: !S.wordsInc[b.dataset.f] };
+  store.save();
+  renderDrill();
+});
 
 // ---- Spell setup -----------------------------------------------------------
 
@@ -398,7 +439,7 @@ function renderSpellSetup() {
     const prompt = S.spellPrompt === 'meaning' ? esc(w.gloss) : esc(w.romaji);
     const sub = S.spellPrompt === 'both' ? `<small>${esc(w.gloss)}</small>` : '';
     return `<div class="spc"><span class="spc-tag jp">${tagFor(w)}</span><span class="spc-p">${prompt}${sub}</span><span class="spc-a jp">${w.kana}</span></div>`;
-  }).join('') || '<div class="spc ghost" aria-label="No matching words"><span class="spc-tag jp">カタカナ</span><span class="spc-p">&middot;&middot;&middot;</span><span class="spc-a jp">&middot;&middot;&middot;</span></div>';
+  }).join('') || '<div class="spc sample" aria-label="No matching words"><span class="spc-tag jp">カタカナ</span><span class="spc-p">&middot;&middot;&middot;</span><span class="spc-a jp">&middot;&middot;&middot;</span></div>';
 }
 
 function bindSpellSeg(id, key) {
@@ -448,18 +489,18 @@ const run = {
 function startRun(over = {}) {
   const mode = over.mode || S.mode;
   const cfg = {
-    pool: over.pool || (mode === 'spell' ? [] : currentPool()),
+    pool: over.pool || (mode === 'spell' || mode === 'words' ? [] : currentPool()),
     mode,
     order: over.order || (mode === 'words' && S.order === 'smart' ? 'shuffle' : S.order),
     length: over.length ?? S.length,
     timer: over.timer ?? S.timer,
-    deck: over.deck || (mode === 'spell' ? currentSpellDeck() : null),
+    deck: over.deck || (mode === 'spell' ? currentSpellDeck() : mode === 'words' ? currentWordsDeck() : null),
     tag: over.tag || (S.spellScript === 'mix' ? S.spellTag : 'shown'),
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
   };
   const input = over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
-  if (mode === 'spell' && !cfg.deck.length) {
+  if ((mode === 'spell' || mode === 'words') && !cfg.deck.length) {
     toast('No words match those filters.');
     return;
   }
@@ -837,7 +878,7 @@ function boardGroupHtml(script, group) {
   const rows = groupRows(script, group);
   const layout = BOARD_LAYOUT[group];
   if (!layout) {
-    // Small, extended, archaic: a plain grid in chart order.
+    // Loanword and obsolete rows: a plain grid in chart order.
     const items = rows.flatMap(r => rowCells(r, script).filter(Boolean));
     return `<div class="bgrid flat">${items.map(i => `<button type="button" class="bk" data-id="${esc(i.id)}">${i.kana}</button>`).join('')}</div>`;
   }
@@ -1477,7 +1518,7 @@ function renderChart() {
     if (!rows.length) continue;
     const sec = document.createElement('section');
     sec.className = 'chart-sec';
-    const cols = g.id === 'yoon' || g.id === 'yoon-d' ? 3 : g.id === 'extended' ? 4 : 5;
+    const cols = g.id === 'yoon' || g.id === 'yoon-d' ? 3 : g.id === 'loan' || g.id === 'loan2' ? 4 : 5;
     let html = `<h2>${esc(g.label)}</h2><div class="ktable cols${cols}">`;
     for (const rowId of rows) {
       const cells = rowCells(rowId, chartScript);
@@ -1486,7 +1527,7 @@ function renderChart() {
         const pos = POSITIONS[rowId] || [0, 1, 2, 3, 4];
         cells.forEach((c, i) => { slots[pos[i]] = c; });
         html += slots.map(cellHtml).join('');
-      } else if (g.id === 'small' || g.id === 'extended' || g.id === 'archaic') {
+      } else if (g.id === 'loan' || g.id === 'loan2' || g.id === 'archaic') {
         html += cells.filter(Boolean).map(cellHtml).join('');
       } else {
         html += cells.map(cellHtml).join('');
@@ -1751,12 +1792,12 @@ function renderStats() {
 
   const mist = $('#mist');
   mist.innerHTML = mistakeBars(data.mistakes, { drill: true })
-    || `<div class="ghost" aria-label="No spelling mistakes yet">${mistakeBars({ long: 3, small: 2, script: 1 })}</div>`;
+    || `<div class="sample" aria-label="No spelling mistakes yet">${mistakeBars({ long: 3, small: 2, script: 1 })}</div>`;
   mist.querySelectorAll('button[data-type]').forEach(b => b.addEventListener('click', () => drillType(b.dataset.type)));
 
   const mix = $('#mixups');
   const conf = topConfusions(6);
-  mix.innerHTML = conf.length ? '' : '<div class="mix ghost" aria-label="No mix-ups yet"><span class="pair jp">シツ<small>shi / tsu</small></span><span class="n">&times;0</span><span></span></div>';
+  mix.innerHTML = conf.length ? '' : '<div class="mix sample" aria-label="No mix-ups yet"><span class="pair jp">シツ<small>shi / tsu</small></span><span class="n">&times;0</span><span></span></div>';
   for (const c of conf) {
     const row = document.createElement('div');
     row.className = 'mix';
@@ -1771,7 +1812,7 @@ function renderStats() {
     .sort((a, b) => data.stats[b.id].ms - data.stats[a.id].ms).slice(0, 8);
   const max = slowest.length ? data.stats[slowest[0].id].ms : 1;
   slow.innerHTML = slowest.length ? slowest.map(i => `<div class="slow"><b>${i.kana}</b><div class="bar"><i style="width:${Math.round((data.stats[i.id].ms / max) * 100)}%"></i></div><span>${(data.stats[i.id].ms / 1000).toFixed(2)}s</span></div>`).join('')
-    : `<div class="ghost" aria-label="No timings yet">${['ぬ', 'め', 'ね'].map((k, i) => `<div class="slow"><b>${k}</b><div class="bar"><i style="width:${90 - i * 25}%"></i></div><span>-</span></div>`).join('')}</div>`;
+    : `<div class="sample" aria-label="No timings yet">${['ぬ', 'め', 'ね'].map((k, i) => `<div class="slow"><b>${k}</b><div class="bar"><i style="width:${90 - i * 25}%"></i></div><span>-</span></div>`).join('')}</div>`;
 }
 
 // ---- Help --------------------------------------------------------------------

@@ -14,6 +14,9 @@ Kana reading trainer. Static site, no backend, no account. Works offline once lo
 
 ## 2. Character inventory
 
+> Revised to follow 現代仮名遣い and 外来語の表記; see [research/KANA-USAGE.md](research/KANA-USAGE.md). Small kana and ヵ/ヶ are no longer drill items; loanword combinations are split into Table 1 (Loanword) and Table 2 (Loanword, rare). The table below predates that change.
+
+
 270 drillable items (120 hiragana, 150 katakana). Each script is tracked separately.
 
 | Group | Hiragana | Katakana | Contents |
@@ -42,7 +45,7 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | --- | --- | --- |
 | Recall | kana | Keys, Pad, Pick |
 | Reverse | romaji | Full chart (desktop default), Row → kana (touch default), Pick 4 |
-| Words | kana word | Keys, Pad |
+| Words | kana word (base kana always; Dakuten, Yoon, Yoon dakuten, っ, ー, Loanword toggled; script h / k / both) | Keys, Pad |
 | Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles |
 
 Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless), order (Smart, Shuffle, Chart).

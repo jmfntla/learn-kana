@@ -23,6 +23,8 @@ export const DEFAULT_SETTINGS = {
   spellExt: 'include', // off | include | only
   spellSource: 'all', // all | misses
   spellInput: 'auto', // auto | type | pad | tiles
+  wordsScript: 'both', // h | k | both
+  wordsInc: { dakuten: true, yoon: true, 'yoon-d': true, sokuon: true, long: true, loan: false },
   reverseInput: 'auto', // auto | board (full chart) | rows (row, then kana) | pick (4 options)
 };
 

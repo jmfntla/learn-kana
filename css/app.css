@@ -805,4 +805,10 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 }
 
 /* Empty states: a dimmed sample of what will appear, no sentences. */
-.ghost { opacity: .32; pointer-events: none; user-select: none; filter: grayscale(1); }
+.sample { opacity: .32; pointer-events: none; user-select: none; filter: grayscale(1); }
+
+/* ---- Words setup ------------------------------------------------------- */
+.words-setup { display: grid; gap: 22px; min-width: 0; }
+.incs { display: flex; flex-wrap: wrap; gap: 6px; }
+.incs .chip .jp { font-family: var(--kana); font-weight: 700; }
+.incs .chip.fixed { cursor: default; opacity: .75; }

@@ -76,7 +76,7 @@ const SMALL_V = 'ァィゥェォ';
 
 function isExtended(kana) {
   if (kana.includes('ヴ')) return true;
-  return tokenize(kana).some(t => t.item && (t.item.group === 'extended' || [...t.item.kana].some(c => SMALL_V.includes(c))));
+  return tokenize(kana).some(t => t.item && ((t.item.group === 'loan' || t.item.group === 'loan2') || [...t.item.kana].some(c => SMALL_V.includes(c))));
 }
 
 // Prompt romaji, spelled the way the script writes it: hiragana long vowels

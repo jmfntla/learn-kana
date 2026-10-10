@@ -2,7 +2,7 @@
 // hosts that cannot serve ES modules from separate files.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-const ORDER = ['data', 'romaji', 'engine', 'store', 'speech', 'spell-data', 'ime', 'mistakes', 'help', 'app'];
+const ORDER = ['data', 'romaji', 'engine', 'store', 'speech', 'spell-data', 'words-data', 'ime', 'mistakes', 'help', 'app'];
 const read = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 const id = name => name.replace(/-/g, '_');

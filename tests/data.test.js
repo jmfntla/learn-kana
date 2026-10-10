@@ -39,10 +39,24 @@ test('script field matches the actual code points', () => {
   }
 });
 
-test('extended rows exist only where the script has them', () => {
-  assert.ok(rowsForScript('k').includes('f'));
-  assert.ok(!rowsForScript('h').includes('f'));
-  assert.ok(rowsForScript('h').includes('v')); // ゔ
+test('loanword combinations match 外来語の表記: 13 in Table 1, 20 in Table 2, katakana only', () => {
+  const t1 = ITEMS.filter(i => i.group === 'loan');
+  const t2 = ITEMS.filter(i => i.group === 'loan2');
+  assert.deepEqual(t1.map(i => i.kana).sort(), ['シェ', 'ジェ', 'チェ', 'ツァ', 'ツェ', 'ツォ', 'ティ', 'ディ', 'ファ', 'フィ', 'フェ', 'フォ', 'デュ'].sort());
+  assert.deepEqual(t2.map(i => i.kana).sort(), ['イェ', 'ウィ', 'ウェ', 'ウォ', 'クァ', 'クィ', 'クェ', 'クォ', 'グァ', 'ツィ', 'トゥ', 'ドゥ', 'ヴァ', 'ヴィ', 'ヴ', 'ヴェ', 'ヴォ', 'テュ', 'フュ', 'ヴュ'].sort());
+  assert.ok([...t1, ...t2].every(i => i.script === 'k'));
+});
+
+test('small kana are not drill items, and ヵ/ヶ are not kana', () => {
+  const small = 'ぁぃぅぇぉゃゅょっゎァィゥェォャュョッヮ';
+  assert.ok(!ITEMS.some(i => small.includes(i.kana)));
+  assert.ok(!ITEMS.some(i => i.kana === 'ヵ' || i.kana === 'ヶ'));
+  assert.ok(!ITEMS.some(i => i.kana === 'ゔ'), 'hiragana ゔ is too rare to drill');
+});
+
+test('obsolete kana accept their modern readings', () => {
+  assert.ok(BY_KANA.get('ゐ').accept.includes('i'));
+  assert.ok(BY_KANA.get('ヱ').accept.includes('e'));
 });
 
 test('every word tokenizes into known kana and reads as its own romaji', () => {

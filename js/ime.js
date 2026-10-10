@@ -1,14 +1,14 @@
 // Romaji -> kana, the way a Japanese keyboard converts as you type.
 // The target script decides the output, and also a handful of spellings:
 // in katakana "ti" is ティ (loanword sound), in hiragana it is ち.
-import { ITEMS } from './data.js';
+import { ALL_ITEMS } from './data.js';
 import { toHiragana } from './romaji.js';
 
 const BASE_GROUPS = new Set(['gojuon', 'dakuten', 'yoon', 'yoon-d', 'small']);
 
 function buildTables() {
   const base = new Map();
-  const hira = ITEMS.filter(i => i.script === 'h' && BASE_GROUPS.has(i.group));
+  const hira = ALL_ITEMS.filter(i => i.script === 'h' && BASE_GROUPS.has(i.group));
   // Primary spellings first so an alias never steals a real reading ("o" stays お).
   for (const i of hira) if (!base.has(i.romaji)) base.set(i.romaji, i.kana);
   for (const i of hira) for (const a of i.accept) if (!base.has(a) && /^[a-z']+$/.test(a)) base.set(a, i.kana);
@@ -18,7 +18,7 @@ function buildTables() {
   Object.entries({ di: 'ぢ', du: 'づ', dya: 'ぢゃ', dyu: 'ぢゅ', dyo: 'ぢょ', thi: 'てぃ', dhi: 'でぃ', twu: 'とぅ', dwu: 'どぅ', xwa: 'ゎ', xka: 'ゕ', xke: 'ゖ' })
     .forEach(([k, v]) => base.set(k, v));
 
-  const ext = ITEMS.filter(i => i.script === 'k' && i.group === 'extended').map(i => [i.romaji, toHiragana(i.kana)]);
+  const ext = ALL_ITEMS.filter(i => i.script === 'k' && (i.group === 'loan' || i.group === 'loan2')).map(i => [i.romaji, toHiragana(i.kana)]);
   const h = new Map(base);
   for (const [r, k] of ext) if (!h.has(r)) h.set(r, k);
   const k = new Map(base);

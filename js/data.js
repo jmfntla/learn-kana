@@ -4,15 +4,24 @@
 // Row shape: [rowId, group, hiragana[], katakana[], romaji[]]
 // A null entry in either script means the sound has no form in that script.
 // Romaji is modified Hepburn; alternate spellings live in ALIASES.
+//
+// Sources (see docs/research/KANA-USAGE.md):
+// - 現代仮名遣い (Cabinet notice, 1986): modern hiragana spelling rules.
+// - 外来語の表記 (Cabinet notice No. 2, 1991): katakana for loanwords.
+//   Table 1 lists the combinations in general use; Table 2 those used only
+//   to write closer to the original sound. They are separate groups here.
+// Small kana (ぁ ゃ っ ...) have no reading of their own; they only modify
+// the kana before them, so they are not drill items. ヵ/ヶ are not kana at
+// all (ヶ abbreviates 箇 and reads ka/ga), so they are left out.
 
 export const GROUPS = [
   { id: 'gojuon', label: 'Base' },
   { id: 'dakuten', label: 'Dakuten' },
   { id: 'yoon', label: 'Yoon' },
   { id: 'yoon-d', label: 'Yoon dakuten' },
-  { id: 'small', label: 'Small' },
-  { id: 'extended', label: 'Extended' },
-  { id: 'archaic', label: 'Archaic' },
+  { id: 'loan', label: 'Loanword' },
+  { id: 'loan2', label: 'Loanword, rare' },
+  { id: 'archaic', label: 'Obsolete' },
 ];
 
 const ROWS = [
@@ -48,21 +57,23 @@ const ROWS = [
   ['by', 'yoon-d', ['びゃ', 'びゅ', 'びょ'], ['ビャ', 'ビュ', 'ビョ'], ['bya', 'byu', 'byo']],
   ['py', 'yoon-d', ['ぴゃ', 'ぴゅ', 'ぴょ'], ['ピャ', 'ピュ', 'ピョ'], ['pya', 'pyu', 'pyo']],
 
-  ['xv', 'small', ['ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ'], ['ァ', 'ィ', 'ゥ', 'ェ', 'ォ'], ['xa', 'xi', 'xu', 'xe', 'xo']],
-  ['xy', 'small', ['ゃ', 'ゅ', 'ょ'], ['ャ', 'ュ', 'ョ'], ['xya', 'xyu', 'xyo']],
-  ['xt', 'small', ['っ', 'ゎ'], ['ッ', 'ヮ'], ['xtsu', 'xwa']],
-  ['xk', 'small', [null, null], ['ヵ', 'ヶ'], ['xka', 'xke']],
+  // 外来語の表記, Table 1: general use (13).
+  ['lf', 'loan', [null, null, null, null], ['ファ', 'フィ', 'フェ', 'フォ'], ['fa', 'fi', 'fe', 'fo']],
+  ['lsh', 'loan', [null, null, null], ['シェ', 'ジェ', 'チェ'], ['she', 'je', 'che']],
+  ['lts', 'loan', [null, null, null], ['ツァ', 'ツェ', 'ツォ'], ['tsa', 'tse', 'tso']],
+  ['ltd', 'loan', [null, null, null], ['ティ', 'ディ', 'デュ'], ['ti', 'di', 'dyu']],
 
-  ['f', 'extended', [null, null, null, null], ['ファ', 'フィ', 'フェ', 'フォ'], ['fa', 'fi', 'fe', 'fo']],
-  ['v', 'extended', [null, null, 'ゔ', null, null], ['ヴァ', 'ヴィ', 'ヴ', 'ヴェ', 'ヴォ'], ['va', 'vi', 'vu', 've', 'vo']],
-  ['te', 'extended', [null, null, null, null], ['ティ', 'トゥ', 'ディ', 'ドゥ'], ['ti', 'tu', 'di', 'du']],
-  ['we', 'extended', [null, null, null], ['ウィ', 'ウェ', 'ウォ'], ['wi', 'we', 'wo']],
-  ['se', 'extended', [null, null, null, null], ['シェ', 'ジェ', 'チェ', 'イェ'], ['she', 'je', 'che', 'ye']],
-  ['ts', 'extended', [null, null, null, null], ['ツァ', 'ツィ', 'ツェ', 'ツォ'], ['tsa', 'tsi', 'tse', 'tso']],
-  ['yu', 'extended', [null, null, null], ['テュ', 'デュ', 'フュ'], ['tyu', 'dyu', 'fyu']],
-  ['kw', 'extended', [null, null], ['クァ', 'グァ'], ['kwa', 'gwa']],
+  // 外来語の表記, Table 2: close-to-original spellings (20).
+  ['lw', 'loan2', [null, null, null], ['ウィ', 'ウェ', 'ウォ'], ['wi', 'we', 'wo']],
+  ['lye', 'loan2', [null], ['イェ'], ['ye']],
+  ['lkw', 'loan2', [null, null, null, null], ['クァ', 'クィ', 'クェ', 'クォ'], ['kwa', 'kwi', 'kwe', 'kwo']],
+  ['lgw', 'loan2', [null], ['グァ'], ['gwa']],
+  ['ltu', 'loan2', [null, null, null], ['ツィ', 'トゥ', 'ドゥ'], ['tsi', 'tu', 'du']],
+  ['lv', 'loan2', [null, null, null, null, null], ['ヴァ', 'ヴィ', 'ヴ', 'ヴェ', 'ヴォ'], ['va', 'vi', 'vu', 've', 'vo']],
+  ['lvy', 'loan2', [null, null, null], ['テュ', 'フュ', 'ヴュ'], ['tyu', 'fyu', 'vyu']],
 
-  ['wi', 'archaic', ['ゐ', 'ゑ'], ['ヰ', 'ヱ'], ['wi', 'we']],
+  // Dropped by the 1946 reform; read i / e today (ヱビス, ウヰスキー).
+  ['old', 'archaic', ['ゐ', 'ゑ'], ['ヰ', 'ヱ'], ['wi', 'we']],
 ];
 
 // Alternate spellings accepted as correct. Keyed by the Hepburn reading.
@@ -79,9 +90,20 @@ export const ALIASES = {
   vu: ['bu'], wi: ['uxi'], we: ['uxe'], she: ['sye'], che: ['tye'], je: ['jye', 'zye'],
 };
 
-// Aliases that only make sense for the base row they were written for.
+// Small kana: not drillable, but the keyboard converter and the word
+// tokenizer need them.
+const SMALL_ROWS = [
+  ['xv', 'small', ['ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ'], ['ァ', 'ィ', 'ゥ', 'ェ', 'ォ'], ['xa', 'xi', 'xu', 'xe', 'xo']],
+  ['xy', 'small', ['ゃ', 'ゅ', 'ょ'], ['ャ', 'ュ', 'ョ'], ['xya', 'xyu', 'xyo']],
+  ['xt', 'small', ['っ', 'ゎ'], ['ッ', 'ヮ'], ['xtsu', 'xwa']],
+];
+
+// Aliases that only make sense for the row they were written for.
 // ウォ is "wo" but must not take "o"; that shortcut belongs to を alone.
-const ROW_ONLY_ALIASES = { wo: 'w', wi: 'wi', we: 'wi' };
+const ROW_ONLY_ALIASES = { wo: 'w', wi: 'lw', we: 'lw' };
+
+// Extra readings for one row only: the obsolete kana read i / e today.
+const ROW_EXTRA = { old: { wi: ['i'], we: ['e'] } };
 
 // Visually confusable pairs. Used to pick distractors and to label mix-ups.
 export const LOOKALIKES = [
@@ -94,16 +116,16 @@ function slug(script, kana) {
   return `${script}:${kana}`;
 }
 
-function build() {
+function build(rows) {
   const items = [];
-  for (const [row, group, hira, kata, romaji] of ROWS) {
+  for (const [row, group, hira, kata, romaji] of rows) {
     romaji.forEach((r, col) => {
       for (const [script, list] of [['h', hira], ['k', kata]]) {
         const kana = list[col];
         if (!kana) continue;
         const scoped = ROW_ONLY_ALIASES[r];
         const aliases = scoped && scoped !== row ? [] : ALIASES[r] || [];
-        const accept = new Set([r, ...aliases]);
+        const accept = new Set([r, ...aliases, ...((ROW_EXTRA[row] || {})[r] || [])]);
         items.push({ id: slug(script, kana), script, kana, romaji: r, accept: [...accept], row, group, col });
       }
     });
@@ -111,16 +133,18 @@ function build() {
   return items;
 }
 
-export const ITEMS = build();
-export const BY_ID = new Map(ITEMS.map(i => [i.id, i]));
-export const BY_KANA = new Map(ITEMS.map(i => [i.kana, i]));
+export const ITEMS = build(ROWS); // drillable
+export const ALL_ITEMS = [...ITEMS, ...build(SMALL_ROWS)];
+export const BY_ID = new Map(ALL_ITEMS.map(i => [i.id, i]));
+export const BY_KANA = new Map(ALL_ITEMS.map(i => [i.kana, i]));
+
+const LABELS = { a: 'vowels', nn: 'n', lsh: 'sh/j/ch', ltd: 't/d', ltu: 'ts/t/d', lvy: 'ty/fy/vy', old: 'w-' };
 
 export const ROW_ORDER = ROWS.map(r => r[0]);
 export const ROW_META = new Map(ROWS.map(([id, group, , , romaji]) => [id, { id, group, label: rowLabel(id, romaji) }]));
 
 function rowLabel(id, romaji) {
-  if (id === 'a') return 'vowels';
-  if (id === 'nn') return 'n';
+  if (LABELS[id]) return LABELS[id];
   return romaji[0].replace(/(a|i|u|e|o)$/, '') + '-';
 }
 

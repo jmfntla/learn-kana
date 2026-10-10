@@ -18,11 +18,19 @@ test('drill card descriptions are 6 words or fewer', () => {
 
 test('no sentence-style empty states in the app', () => {
   const src = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8') + readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(!src.includes('empty-note'), 'use a dimmed sample (.ghost) instead of an empty-note sentence');
+  assert.ok(!src.includes('empty-note'), 'use a dimmed sample (.sample) instead of an empty-note sentence');
 });
 
 test('no paragraphs in the app markup', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const paras = [...html.matchAll(/<p[\s>][\s\S]*?<\/p>/g)].map(m => m[0]).filter(p => words(p) > 7);
   assert.deepEqual(paras, []);
+});
+
+test('empty-state dimming never lands on buttons', () => {
+  // .sample disables pointer events; it must not share a name with a button class.
+  const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8') + readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.ok(/\.sample\s*\{[^}]*pointer-events:\s*none/.test(css));
+  assert.ok(!/<button[^>]*class="[^"]*\bsample\b/.test(html), 'a button carries the .sample class');
 });
