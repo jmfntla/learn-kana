@@ -171,3 +171,25 @@ test('marks are judged by kind, not by exactly where they sit', () => {
   assert.ok(evaluate(synth('お', rng), 'お').ok);
   assert.ok(evaluate(synth('む', rng), 'む').ok);
 });
+
+test('Shape check: Loose forgives more, Tight less, lookalikes still caught', async () => {
+  const { checkStroke: check } = await import('../js/handwriting.js');
+  const chars = [...new Set(ITEMS.flatMap(i => [...i.kana]))];
+  const rate = level => {
+    const rng = makeRng(15);
+    let ok = 0;
+    for (const c of chars) if (evaluate(synth(c, rng, { mess: 2.2, quarter: BIG_OF.has(c) }), c, { level }).ok) ok += 1;
+    return ok / chars.length;
+  };
+  const [tight, normal, loose] = ['tight', 'normal', 'loose'].map(rate);
+  assert.ok(tight < normal && normal < loose, `${tight} ${normal} ${loose}`);
+  const rng = makeRng(16);
+  for (const [drawn, want] of [['ぬ', 'め'], ['シ', 'ツ'], ['ソ', 'ン'], ['は', 'ほ'], ['る', 'ろ'], ['か', 'が']]) {
+    assert.ok(!evaluate(synth(drawn, rng), want, { level: 'loose' }).ok, `${drawn} for ${want}`);
+  }
+  // Trace and Guided: Loose lets a stroke stray further.
+  const [first] = strokesOf('く');
+  const off = first.map(([x, y]) => [x + 17, y]);
+  assert.ok(!check(off, strokesOf('く'), 0).ok);
+  assert.ok(check(off, strokesOf('く'), 0, { level: 'loose' }).ok);
+});

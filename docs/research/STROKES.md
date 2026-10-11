@@ -89,3 +89,18 @@ Hanzi Writer's quiz (MIT) checks each stroke as it is drawn with distance, start
 * $P recogniser: https://depts.washington.edu/acelab/proj/dollar/pdollar.html
 * Hanzi Writer stroke matching: https://github.com/chanind/hanzi-writer/blob/master/src/strokeMatches.ts
 * AnimCJK: https://github.com/parsimonhi/animCJK
+
+## Ink smoothing
+
+Finger and pen input jitters, and a jittery line both looks rough and grades a little worse. Tablet drivers deal with this with filters such as those in [OpenTabletDriver's TabletDriverFilters](https://github.com/OpenTabletDriver/TabletDriverFilters): Hawku's smoothing (a time-based moving average), Hawku's noise reduction (a geometric median of recent points that lets go when the pen moves fast) and Devocub's antichatter (smoothing that weakens as the pen speeds up). That repository is GPL-3.0, so none of its code is used here; Kuro implements the published technique behind the antichatter idea instead, the 1€ filter (Casiez, Roussel and Vogel, "1€ Filter: A Simple Speed-based Low-pass Filter for Noisy Input in Interactive Systems", CHI 2012).
+
+`js/smoothing.js`: the cutoff frequency rises with the pen's (smoothed) speed, so a slow pen is smoothed hard and a fast one hardly at all. Strokes start and end exactly where the pen touched down and lifted, and while drawing the line runs on to the pen tip, so the smoothing never shows as lag. The ink is drawn as curves through its points (drawing only).
+
+Tuned on simulated input (`tests/pen-sim.js`: a model stroke travelled slow-fast-slow, sampled like pointer events, plus sensor jitter and hand tremor):
+
+| Setting | minCutoff | beta | Jaggedness removed | Corners moved (pen / finger) |
+| --- | --- | --- | --- | --- |
+| Light (default) | 5 Hz | 0.03 | about 60% | under 2 / about 3 units of 109 |
+| Strong | 3 Hz | 0.01 | about two thirds | 3-4 units |
+
+On shaky finger input, smoothed strokes grade slightly better (98.7% to 99.7% of synthetic kana read correctly).

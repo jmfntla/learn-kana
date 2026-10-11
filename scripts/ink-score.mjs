@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { evaluate } from '../js/handwriting.js';
+import { SMOOTHING, smoothStroke } from '../js/smoothing.js';
 
 export const FIXTURES = new URL('../tests/fixtures/ink/', import.meta.url);
 
@@ -27,11 +28,14 @@ export const MEETS = {
 // Required share of samples meeting their label, per label.
 export const BAR = { right: 0.95, order: 0.85, direction: 0.85, other: 0.9, shape: 0.85 };
 
-export function score(samples) {
+// level: Shape check (loose | normal | tight); smooth: ink smoothing applied
+// to the raw strokes first (only samples recorded with times).
+export function score(samples, { level = 'normal', smooth = 'off' } = {}) {
   const by = {};
   const misses = [];
   for (const s of samples) {
-    const r = evaluate(s.s, s.k);
+    const strokes = s.s.map(st => smoothStroke(st, SMOOTHING[smooth]));
+    const r = evaluate(strokes, s.k, { level });
     const ok = (MEETS[s.label] || MEETS.right)(r, s);
     const b = by[s.label] || (by[s.label] = { n: 0, met: 0, dist: [] });
     b.n += 1;

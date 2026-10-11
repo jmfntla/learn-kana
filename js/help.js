@@ -73,6 +73,7 @@ export const TOPICS = {
       [row(still('あ', { kind: 'ghost' }), still('あ', { kind: 'frame', upto: 1 }), emptyBox), 'Trace, then guided, then from memory'],
       [row(draw('シ'), '<span class="dvs">vs</span>', draw('ツ')), 'シ rises, ツ falls'],
       [row(`<span class="mchip">Stroke order</span>`, `<span class="mchip">Direction</span>`), 'Wrong order or direction is a miss'],
+      [row(`<span class="dchip">Loose</span>`, `<span class="dchip">Normal</span>`, `<span class="dchip">Tight</span>`), 'Too strict? Loosen the shape check'],
     ],
   },
   draw: {

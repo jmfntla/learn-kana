@@ -281,6 +281,7 @@ bindSeg('opt-order', 'order');
 bindSeg('opt-stage', 'writeStage');
 bindSeg('opt-prompt', 'writePrompt');
 bindSeg('opt-draworder', 'drawOrder');
+bindSeg('opt-drawcheck', 'drawCheck');
 
 function markSeg(id, value) {
   $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === String(value)));
@@ -320,6 +321,8 @@ function renderLaunch() {
   $('#field-stage').hidden = !write;
   $('#field-prompt').hidden = !write;
   $('#field-draworder').hidden = !write && effectiveInput() !== 'draw';
+  $('#field-drawcheck').hidden = $('#field-draworder').hidden;
+  markSeg('opt-drawcheck', S.drawCheck);
   markSeg('opt-stage', S.writeStage);
   markSeg('opt-prompt', S.writePrompt);
   markSeg('opt-draworder', S.drawOrder);
@@ -675,7 +678,7 @@ function nextCard() {
     run.rowStage = null;
     renderRowPicker(card);
   } else if (run.input === 'draw') {
-    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept: writeAccepts(card, 'romaji') });
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept: writeAccepts(card, 'romaji') });
   } else {
     renderChoices();
   }
@@ -1229,7 +1232,7 @@ function showSpellCard(card) {
   } else if (run.input === 'draw') {
     // One box per kana; same-length spellings also count (ピッツァ, ピザ do not share boxes).
     const accept = card.alts.filter(a => [...a].length === [...card.kana].length);
-    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept });
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept });
   } else {
     buildTiles(card);
     renderTiles();
@@ -1565,7 +1568,7 @@ function showWriteCard(card) {
   $('#answer').innerHTML = '';
   $('#answer').className = 'answer';
   $('#gloss').textContent = '';
-  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', accept: writeAccepts(card, p.kind) });
+  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept: writeAccepts(card, p.kind) });
   run.shownAt = performance.now();
   if (run.timer) {
     run.deadline = run.shownAt + run.timer * 1000 * Math.max(1.5, strokeList(card.kana).length * 0.6);
@@ -1934,7 +1937,7 @@ function openPractice(item, stage = 'trace') {
     </div>
     <div class="practice-prompt"><span>${esc(item.romaji)}</span></div>
     <div id="p-writer"></div>`;
-  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape' });
+  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth });
   sheetWriter = createWriter(body.querySelector('#p-writer'), {
     onLockedTap: again,
     onDone: res => {
@@ -1992,6 +1995,8 @@ function openSettings() {
       <div class="set-row"><span>Vibrate on miss</span>${switchHtml('s-hap', S.haptics)}</div>
       <div class="set-row"><span>Hepburn only <small class="lbl">no si, tu, hu</small></span>${switchHtml('s-strict', S.strict)}</div>
       <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
+      <div class="set-row"><span>Shape check</span>${segHtml('s-check', [['loose', 'Loose'], ['normal', 'Normal'], ['tight', 'Tight']], S.drawCheck)}</div>
+      <div class="set-row"><span>Ink smoothing</span>${segHtml('s-smooth', [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong']], S.inkSmooth)}</div>
       <div class="set-row"><span>Stroke data</span><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
@@ -2012,6 +2017,8 @@ function openSettings() {
   bindS('s-adv', 'autoAdvance', Number);
   bindS('s-goal', 'goal', Number, renderToday);
   bindS('s-order', 'drawOrder', String);
+  bindS('s-check', 'drawCheck', String);
+  bindS('s-smooth', 'inkSmooth', String);
   const bindSwitch = (id, key) => {
     const el = body.querySelector(`#${id}`);
     el.addEventListener('click', () => {

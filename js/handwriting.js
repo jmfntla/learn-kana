@@ -22,6 +22,18 @@ export const TUNING = {
   small: { size: 0.6, top: 0.4, right: 0.68 }, // small kana: max size, top below, right edge before (box fractions)
 };
 
+// The Shape check setting: how far a drawing may stray before it is not the
+// kana. Normal is TUNING as is. Loose forgives wobblier writing (some found
+// Normal harsh) at the price of telling close lookalikes apart less sharply;
+// Tight asks for writing close to the model. Small kana are judged the same
+// at every level: size is about which kana, not how neat.
+export const LEVELS = {
+  loose: { live: 20, accept: 0.27, unreadable: 0.34, tie: 0.02, twin: 1.3, reversed: 0.6, backwards: 0.7 },
+  normal: {},
+  tight: { live: 12.5, accept: 0.16, unreadable: 0.24, tie: 0.004, twin: 1.15, reversed: 0.75, backwards: 0.8 },
+};
+export const thresholds = level => ({ ...TUNING, ...(LEVELS[level] || {}) });
+
 export function resample(pts, n = N) {
   if (!pts.length) return [];
   const len = pathLength(pts);
@@ -60,24 +72,25 @@ const isClosed = pts => pts.length > 2 && Math.hypot(pts[0][0] - pts.at(-1)[0], 
 // ---- One stroke at a time (Trace, Guided) -----------------------------------
 // Positions count in the box, the way a learner traces or writes into a grid.
 // Returns ok, plus why not: drawn backwards, or a later stroke drawn early.
-export function checkStroke(user, strokes, done, { leniency = 1 } = {}) {
+export function checkStroke(user, strokes, done, { leniency = 1, level = 'normal' } = {}) {
+  const T = thresholds(level);
   const target = strokes[done];
   if (!target || !user.length) return { ok: false };
   const lenT = pathLength(target);
   const lenU = pathLength(user);
   const u = resample(user);
   const t = resample(target);
-  const tol = TUNING.live * leniency;
+  const tol = T.live * leniency;
   const fwd = meanDist(u, t);
   const rev = meanDist(reversed(u), t);
   const dot = lenT < 16;
   const ends = Math.hypot(u[0][0] - t[0][0], u[0][1] - t[0][1]) <= tol * 1.7 && Math.hypot(u.at(-1)[0] - t.at(-1)[0], u.at(-1)[1] - t.at(-1)[1]) <= tol * 1.7;
   const length = dot ? lenU < 34 : lenU >= lenT * 0.45 && lenU <= lenT * 1.9 + 10;
-  if (!dot && !isClosed(target) && rev <= tol && rev < fwd * TUNING.backwards) return { ok: false, reversed: true };
+  if (!dot && !isClosed(target) && rev <= tol && rev < fwd * T.backwards) return { ok: false, reversed: true };
   // A later stroke that fits clearly better was probably meant: an order slip.
   for (let j = done + 1; j < strokes.length; j += 1) {
     const d = meanDist(u, resample(strokes[j]));
-    if (d <= tol && d < fwd * TUNING.backwards) return { ok: false, early: j };
+    if (d <= tol && d < fwd * T.backwards) return { ok: false, early: j };
   }
   const closedOk = isClosed(target) && Math.min(fwd, rev) <= tol; // ゜ either way round
   return { ok: (fwd <= tol || closedOk) && (ends || closedOk || dot) && length, dist: fwd };
@@ -246,7 +259,7 @@ export function drawnSmall(box) {
 
 
 // Order, direction and stroke count of a drawing matched to `want`'s strokes.
-function analyse(r, out) {
+function analyse(r, out, T) {
   out.dist = r.cost;
   out.map = r.map;
   out.variant = r.tmpl.variant;
@@ -272,7 +285,7 @@ function analyse(r, out) {
     if (j < 0) return;
     if (r.tmpl.lens[j] < 0.25 || r.user.lens[i] < 0.25 || isClosed(r.tmpl.strokes[j])) return;
     const { fwd, rev } = r.pairs[i][j];
-    if (rev < fwd * TUNING.reversed) out.reversed.push(i);
+    if (rev < fwd * T.reversed) out.reversed.push(i);
   });
   const types = [];
   if (out.extra.length || out.missing.length) types.push('shape');
@@ -287,7 +300,7 @@ function analyse(r, out) {
 // strokes where one is due. Joining each pair that meets end to start, does
 // the drawing become the target? Returns the joined drawing's match and
 // which drawn strokes were joined.
-function splitStroke(strokes, wanted) {
+function splitStroke(strokes, wanted, T) {
   const size = bounds(strokes).size;
   let best = null;
   for (let i = 0; i < strokes.length - 1; i += 1) {
@@ -298,7 +311,7 @@ function splitStroke(strokes, wanted) {
     const drawing = prepare(joined);
     for (const c of wanted) {
       const r = distanceTo(drawing, c);
-      if (r && r.cost <= TUNING.accept && !r.map.includes(-1) && (!best || r.cost < best.r.cost)) best = { c, r, at: i };
+      if (r && r.cost <= T.accept && !r.map.includes(-1) && (!best || r.cost < best.r.cost)) best = { c, r, at: i };
     }
   }
   return best;
@@ -306,7 +319,8 @@ function splitStroke(strokes, wanted) {
 
 // Grades one box of writing against `want`. `accept` lists other characters
 // that also count (ぢ for the prompt "ji" accepts じ).
-export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES } = {}) {
+export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES, level = 'normal' } = {}) {
+  const T = thresholds(level);
   strokes = strokes.filter(s => s.length);
   const out = { want, got: '', ok: false, types: [], order: [], reversed: [], extra: [], missing: [], split: [], map: [], dist: Infinity };
   if (!strokes.length) { out.types = ['shape']; return out; }
@@ -328,18 +342,18 @@ export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES }
   let target = null;
   for (const c of wanted) {
     const r = scores.get(c);
-    if (!r || r.cost > TUNING.accept) continue;
+    if (!r || r.cost > T.accept) continue;
     const twin = toHiragana(bestChar) === toHiragana(c);
-    const near = r.cost <= best.cost + TUNING.tie || (twin && r.cost <= best.cost * TUNING.twin + 0.01);
+    const near = r.cost <= best.cost + T.tie || (twin && r.cost <= best.cost * T.twin + 0.01);
     if (near && (!target || r.cost < target[1].cost)) target = [c, r];
   }
 
   // Not the target as drawn, or the target with a stroke too many: maybe a
   // stroke was split at its corner.
   if (!target || target[1].map.includes(-1)) {
-    const split = splitStroke(strokes, wanted);
+    const split = splitStroke(strokes, wanted, T);
     if (split && (!target || split.r.cost < target[1].cost)) {
-      const res = analyse(split.r, out);
+      const res = analyse(split.r, out, T);
       // Back to the drawn strokes' numbering: joined stroke `at` was two.
       const back = k => (k <= split.at ? k : k + 1);
       res.order = res.order.map(back);
@@ -354,7 +368,7 @@ export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES }
   }
 
   if (!target) {
-    out.got = best.cost <= TUNING.unreadable ? sized(bestChar) : '';
+    out.got = best.cost <= T.unreadable ? sized(bestChar) : '';
     out.dist = best.cost;
     // Too rough to accept, even when the target is the nearest thing to it.
     const t = out.got && !wanted.includes(out.got) ? classifyPair(out.got, want) : 'other';
@@ -371,14 +385,14 @@ export function evaluate(strokes, want, { accept = [], candidates = CANDIDATES }
     out.types = [classifyPair(got, want)];
     return out;
   }
-  return analyse(r, out);
+  return analyse(r, out, T);
 }
 
 // Grades a whole answer, one box per character. `strict` false lets order
 // and direction slips through (they are still reported).
-export function grade(cells, want, { strict = true, accept = [] } = {}) {
+export function grade(cells, want, { strict = true, accept = [], level = 'normal' } = {}) {
   const chars = [...want];
-  const results = chars.map((c, i) => evaluate(cells[i] || [], c, { accept: accept.map(a => [...a][i]).filter(a => a && a !== c) }));
+  const results = chars.map((c, i) => evaluate(cells[i] || [], c, { level, accept: accept.map(a => [...a][i]).filter(a => a && a !== c) }));
   const given = results.map(r => r.got || '?').join('');
   const types = [...new Set(results.flatMap(r => r.types))];
   const soft = new Set(['order', 'direction']);

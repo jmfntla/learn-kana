@@ -8,11 +8,21 @@
 import { BOX, strokesOf, templatesOf } from './strokes.js';
 import { strokeSvg, guideSvg, strokeList, timing } from './stroke-svg.js';
 import { checkStroke, grade, evaluate } from './handwriting.js';
+import { SMOOTHING, createFilter, smoothStroke, curvePath } from './smoothing.js';
 
 const r1 = n => Math.round(n * 10) / 10;
-const dOf = pts => (pts.length === 1
-  ? `M${r1(pts[0][0])},${r1(pts[0][1])}l0.1,0`
-  : `M${pts.map(p => `${r1(p[0])},${r1(p[1])}`).join('L')}`);
+const dOf = curvePath; // ink is drawn as gentle curves through its points
+
+// Points closer than this add nothing but weight.
+function thin(pts, gap = 0.6) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const q = out.at(-1);
+    if (Math.hypot(pts[i][0] - q[0], pts[i][1] - q[1]) >= gap) out.push(pts[i]);
+  }
+  if (pts.length > 1) out.push(pts.at(-1));
+  return out;
+}
 const NS = 'http://www.w3.org/2000/svg';
 const LENIENCY = { trace: 1, guided: 1.3 };
 
@@ -41,12 +51,16 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   let penSeen = false;
   let idle = 0;
 
-  function load({ text, stage = 'recall', strict = true, accept = [] }) {
+  // smooth: 'off' | 'light' | 'strong' (smoothing.js). Grading sees the
+  // smoothed strokes, as drawn; the recorder hands back the raw ones.
+  function load({ text, stage = 'recall', strict = true, accept = [], level = 'normal', smooth = 'light' }) {
     clearTimeout(idle);
     st = {
-      text, stage, strict, accept,
+      text, stage, strict, accept, level,
       chars: [...text],
       cells: [...text].map(() => []),
+      raw: [...text].map(() => []), // the same strokes unsmoothed, [x, y, ms]
+      smooth: SMOOTHING[smooth] || null,
       at: 0, // current cell
       next: 0, // live stages: next stroke expected in the current cell
       misses: 0, // live stages: rejected tries on the current stroke
@@ -110,7 +124,10 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     try { pad.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const el = document.createElementNS(NS, 'path');
     inkG.appendChild(el);
-    live = { id: e.pointerId, pts: [toBox(e)], el };
+    const p = toBox(e);
+    const filter = createFilter(st.smooth);
+    filter.push(p, 0);
+    live = { id: e.pointerId, t0: e.timeStamp, raw: [[p[0], p[1], 0]], pts: [p], filter, el };
     st.pointer = e.pointerType;
     el.setAttribute('d', dOf(live.pts));
   });
@@ -118,36 +135,46 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   pad.addEventListener('pointermove', e => {
     if (!live || e.pointerId !== live.id) return;
     const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    let p = null;
     for (const ev of events.length ? events : [e]) {
-      const p = toBox(ev);
+      p = toBox(ev);
+      const t = Math.max(0, ev.timeStamp - live.t0);
+      live.raw.push([p[0], p[1], t]);
+      const f = live.filter.push(p, t);
       const q = live.pts.at(-1);
-      if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 0.6) live.pts.push(p);
+      if (Math.hypot(f[0] - q[0], f[1] - q[1]) >= 0.6) live.pts.push(f);
     }
-    live.el.setAttribute('d', dOf(live.pts));
+    // The smoothed line, then on to the pen tip: no gap behind the pen.
+    live.el.setAttribute('d', dOf(p ? [...live.pts, p] : live.pts));
   });
 
   const end = e => {
     if (!live || e.pointerId !== live.id) return;
-    const { pts, el } = live;
+    const { raw, el } = live;
     live = null;
     if (st.locked) { el.remove(); return; }
+    // The whole stroke smoothed once more, ending where the pen lifted.
+    const pts = thin(smoothStroke(raw, st.smooth));
+    el.setAttribute('d', dOf(pts));
     if (st.stage === 'recall' || st.stage === 'record') {
       st.cells[st.at].push(pts);
+      st.raw[st.at].push(raw);
       renderCells();
       onChange();
       if (st.stage === 'recall') idle = setTimeout(autoNext, 650);
       return;
     }
-    liveCheck(pts, el);
+    liveCheck(pts, el, raw);
   };
   pad.addEventListener('pointerup', end);
   pad.addEventListener('pointercancel', end);
 
   // ---- Trace and Guided: one stroke at a time --------------------------------
-  function liveCheck(pts, el) {
-    const r = checkStroke(pts, strokes(), st.next, { leniency: LENIENCY[st.stage] });
+  function liveCheck(pts, el, raw) {
+    const r = checkStroke(pts, strokes(), st.next, { leniency: LENIENCY[st.stage], level: st.level });
     if (r.ok) {
       st.cells[st.at].push(pts);
+      st.raw[st.at].push(raw);
       st.next += 1;
       st.misses = 0;
       markG.innerHTML = '';
@@ -201,7 +228,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     const cell = st.cells[st.at];
     const fewest = Math.min(...templatesOf(st.chars[st.at]).map(t => t.strokes.length));
     if (cell.length < fewest) return;
-    const r = evaluate(cell, st.chars[st.at], { accept: st.accept.map(a => [...a][st.at]).filter(Boolean) });
+    const r = evaluate(cell, st.chars[st.at], { level: st.level, accept: st.accept.map(a => [...a][st.at]).filter(Boolean) });
     if (!r.ok) return;
     if (st.at < st.chars.length - 1) select(st.at + 1);
     else submit();
@@ -215,10 +242,11 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     if (st.at < st.chars.length - 1 && !st.cells[st.at + 1].length) { select(st.at + 1); return; }
     if (st.stage === 'record') {
       st.locked = true;
-      onDone({ cells: st.cells.map(c => c.map(s => s.map(([x, y]) => [r1(x), r1(y)]))), pointer: st.pointer });
+      // Raw strokes with times, so the tuning report can try any smoothing.
+      onDone({ cells: st.raw.map(c => c.map(s => s.map(([x, y, t]) => [r1(x), r1(y), Math.round(t)]))), pointer: st.pointer });
       return;
     }
-    const g = grade(st.cells, st.text, { strict: st.strict, accept: st.accept });
+    const g = grade(st.cells, st.text, { strict: st.strict, accept: st.accept, level: st.level });
     finish({ ...g });
   }
 
@@ -292,8 +320,10 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     if (st.stage === 'recall' || st.stage === 'record') {
       if (!st.cells[st.at].length && st.at > 0) { select(st.at - 1); return; }
       st.cells[st.at].pop();
+      st.raw[st.at].pop();
     } else if (st.next > 0) {
       st.cells[st.at].pop();
+      st.raw[st.at].pop();
       st.next -= 1;
       st.misses = 0;
     }
@@ -304,6 +334,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     if (!st || st.locked) return;
     clearTimeout(idle);
     st.cells[st.at] = [];
+    st.raw[st.at] = [];
     if (st.stage === 'trace' || st.stage === 'guided') { st.next = 0; st.misses = 0; }
     render();
   }

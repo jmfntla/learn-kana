@@ -139,6 +139,7 @@ Write the kana by hand, one practice-paper box per kana (きゃ is two boxes). S
 | Stage | Smart, Trace, Guided, Recall | Smart |
 | Prompt | Romaji (`ka`), Sound, Twin (カ to write か) | Romaji |
 | Stroke order | Strict, Shape only | Strict |
+| Shape check | Loose, Normal, Tight | Normal |
 
 Rows, seconds, cards and order work as in Read and Find. Seconds stretch with the stroke count.
 
@@ -166,6 +167,8 @@ Rows, seconds, cards and order work as in Read and Find. Seconds stretch with th
 * Accepted: joined き さ こ り, two-stroke そ; ぢ or じ for "ji"; お for を when the prompt is Sound.
 * Not graded: stroke endings (とめ, はね, はらい), which way ゜ goes round, which ゛ tick comes first.
 * Shape only: order and direction slips still show and are counted, but the card is right.
+* Shape check sets how far a drawing may stray before it is not the kana (also in Settings; it applies to Draw in Find and Spell too). Loose is for writers who find Normal harsh: on very messy synthetic writing it accepts 96% against Normal's 88%, and still tells lookalikes apart (ぬ/め, シ/ツ, ソ/ン); only the closest pairs (わ/れ) blur. Tight asks for writing close to the model. Small kana are judged the same at every level.
+* Ink smoothing (Settings: Off, Light, Strong; Light by default) steadies the line as it is drawn with a speed-adaptive filter (the 1€ filter): a slow pen is smoothed, a fast one hardly, and the ink always reaches the pen tip. Strokes start and end exactly where the pen did. Grading sees the smoothed strokes; the recorder keeps them raw, with times.
 
 A miss shows your strokes, slips in seal red and numbered in the order drawn, a red dot where a backwards stroke should start, then the model draws itself. Results show the run's slips by type, each with a drill (Recall, the kana that slipped most). Stats has a Writing mistakes bar.
 

@@ -28,6 +28,8 @@ export const DEFAULT_SETTINGS = {
   reverseInput: 'auto', // auto | board (full chart) | rows (row, then kana) | pick (4 options)
   chartView: 'font', // font | strokes
   drawOrder: 'strict', // strict | shape: are stroke order and direction slips misses?
+  drawCheck: 'normal', // loose | normal | tight: how far a drawing may stray (handwriting.js LEVELS)
+  inkSmooth: 'light', // off | light | strong: input smoothing while drawing (smoothing.js)
   writeStage: 'smart', // smart | trace | guided | recall
   writePrompt: 'romaji', // romaji | sound | twin (ア for あ)
 };
