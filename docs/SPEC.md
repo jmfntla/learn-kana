@@ -88,7 +88,7 @@ The tap model above with kana on the keys, rows and kana on one screen. A miss f
 The writing box from Write (see 4d), always in Recall: write the answer, one box per kana, graded on OK or by itself once every box reads right. Stroke order is graded as set (Strict or Shape only, shown under Answer with). Spell gives as many boxes as the word has kana; a same-length alternate spelling also counts. Slips also land in each kana's writing record and the Writing mistakes bar; writing levels change only in Write.
 
 ### Pick
-Four options (optional easier setting for romaji to kana). Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same reading. Keys 1-4.
+Four options (optional easier setting for romaji to kana). Distractors in order: known lookalikes (シ/ツ, ぬ/め), same vowel column, same row, anything. Never two options with the same romaji. Keys 1-4.
 
 ## 4b. Spell mode
 
@@ -203,6 +203,7 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | Four typefaces (gothic, mincho, handwritten, rounded) to learn shape variation | Chart, Settings |
 | Read-aloud (ja-JP speech) on every answer, tap to replay | Run, Results, Chart |
 | Daily goal ring + streak in the header | Everywhere |
+| Search: romaji (si finds し, sh finds し しゃ しゅ しょ), kana in either script, or a row key on touch. Matches stay in place, the rest dims; Enter opens the top match | Chart |
 | 22-week activity calendar, mastery heatmaps, slowest kana | Stats |
 | Per-card speed strip and miss grid after each run, drill-misses button | Results |
 | Pause on tab switch, no lost time | Run |
@@ -250,7 +251,8 @@ Chosen in the style atlas (`docs/research/styles.html`, plate 10).
 
 * Gradients: graphite radial light at the top of the page, vertical ink-to-grey fill on large glyphs and the Start button.
 * Type: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Zen Kaku Gothic New (kana; swappable).
-* Correct answers stay monochrome; red appears only for a miss.
+* Correct answers stay monochrome; red appears only for a miss. The miss mark is a hanko: a red square, tilted, with a cross cut out.
+* A prompt and its answer are joined by a drawn line with a chevron head (`.to`), never an arrow character.
 * Indigo marks the row keys of the tap pads and nothing else, so a row never reads as a kana.
 * No emoji, no icon library: the eight icons are hand-drawn SVG symbols.
 * Copy: labels only. No captions explaining what a control obviously does.
@@ -270,7 +272,7 @@ Storage failures fall back to memory. Export writes the same JSON; import valida
 
 ## 10. Non-functional
 
-* Static files only; deploy anywhere (GitHub Pages, Netlify, Cloudflare Pages).
+* Static files only. Deploy `site/` (`npm run build`; `npm start` builds and serves it on `$PORT`, as Railway runs it), never the repo root: only the files in the `sw.js` SHELL ship, so docs, tests and notes stay private.
 * No build step; ES modules. Logic modules (`data`, `romaji`, `engine`) have no DOM access and are unit tested with `node --test`.
 * Layout tested at 390 px and 1360 px, light and dark.
 * `prefers-reduced-motion` disables animation. Focus rings visible. Dialogs close on Esc.

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuro marks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;900&family=Martian+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root {
+  --ui: 'Schibsted Grotesk', ui-sans-serif, sans-serif;
+  --mono: 'Martian Mono', ui-monospace, monospace;
+  --jp: 'Zen Kaku Gothic New', sans-serif;
+  --page: #e9e9e7; --page-ink: #0a0a0a; --page-muted: #6d6d70;
+}
+.light { --bg: #f5f5f4; --surface: #ffffff; --raise: #ececea; --ink: #0a0a0a; --muted: #6d6d70; --line: #e0e0dd; --seal: #cf3a22; --on-seal: #fff; }
+.dark { --bg: #050505; --surface: #111112; --raise: #1b1b1d; --ink: #f4f4f2; --muted: #9d9da1; --line: #232326; --seal: #ff5236; --on-seal: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--page-ink); font-family: var(--ui); }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; font-weight: 900; letter-spacing: -.02em; margin: 0 0 4px; }
+h2 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 44px 0 14px; }
+.opt { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 10px; align-items: stretch; margin-bottom: 10px; }
+.opt > header { display: grid; align-content: center; gap: 2px; }
+.opt > header b { font-size: 15px; }
+.opt > header .big { display: flex; align-items: center; min-height: 48px; --seal: #cf3a22; --on-seal: #fff; color: #cf3a22; }
+.opt > header .big .to { opacity: .8; }
+.opt > header span { font-family: var(--mono); font-size: 11px; color: var(--page-muted); }
+.opt > header .k { font-family: var(--mono); font-size: 12px; font-weight: 500; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--page-ink); color: var(--page); margin-bottom: 4px; }
+.opt.now > header .k { background: transparent; color: var(--page-muted); border: 1px dashed var(--page-muted); }
+.pane { background: var(--bg); color: var(--ink); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.ctx { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.ctx.raise { background: var(--raise); border-color: transparent; display: grid; gap: 6px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.kana { font-family: var(--jp); font-weight: 700; font-size: 26px; line-height: 1; }
+.kana.big { font-size: 34px; }
+.ro { font-family: var(--mono); font-size: 18px; }
+.ro.sm { font-size: 13px; }
+.you { font-family: var(--mono); font-size: 13px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--seal); }
+.sline { font-size: 13px; color: var(--muted); }
+.key { display: flex; align-items: center; gap: 2px; font-family: var(--jp); font-weight: 700; font-size: 22px; }
+.key .k { box-shadow: inset 0 -3px 0 var(--seal); }
+.card { display: grid; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.card .ex { display: flex; align-items: center; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.card .ex .jp { font-family: var(--jp); font-weight: 700; font-size: 15px; color: var(--ink); font-style: normal; }
+.card b { font-size: 20px; font-weight: 900; letter-spacing: -.02em; }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---- Miss marks ---- */
+.m { display: inline-block; flex: none; width: 20px; height: 20px; color: var(--seal); }
+.m svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.m.sm { width: 15px; height: 15px; }
+.m-now { width: 12px; height: 12px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--seal) 18%, transparent); margin: 0 3px; }
+.m-now.sm { width: 10px; height: 10px; box-shadow: none; margin: 0; }
+
+/* ---- Connectors ---- */
+.to { display: inline-block; flex: none; vertical-align: middle; color: currentColor; margin: 0 .45em; }
+.to svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.to-now { position: relative; width: .95em; height: 1.5px; background: currentColor; opacity: .45; border-radius: 1px; }
+.to-now::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: currentColor; }
+.to-a { width: 1.25em; height: .8em; opacity: .55; }
+.to-b { width: 1.35em; height: .7em; opacity: .55; }
+.to-c { width: .55em; height: .8em; opacity: .55; margin: 0 .5em; }
+.to-d { width: 1.2em; height: .5em; opacity: .55; }
+
+@media (max-width: 860px) {
+  .opt { grid-template-columns: 1fr 1fr; }
+  .opt > header { grid-column: 1 / -1; }
+  .opt > header { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }
+  .opt > header .k { margin: 0; }
+  .pane { padding: 10px; gap: 8px; }
+  .ctx { padding: 10px 12px; }
+  .cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .opt { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Miss mark and connector</h1>
+
+<h2>Miss mark</h2>
+<div id="miss"></div>
+
+<h2>Connector</h2>
+<div id="conn"></div>
+</main>
+
+<script>
+// Miss marks. Each is drawn in the seal red; only the shape changes.
+const MISS = [
+  { k: '0', name: 'Now', note: 'red dot', now: true, html: sm => `<i class="m-now${sm ? ' sm' : ''}"></i>` },
+  { k: 'A', name: 'Hanko', note: 'stamped seal, × cut out', svg: `<g transform="rotate(-6 12 12)"><rect x="2" y="2" width="20" height="20" rx="4.5" fill="currentColor"/><path d="M8 8l8 8M16 8l-8 8" stroke="var(--on-seal)" stroke-width="2.6" stroke-linecap="round"/></g>` },
+  { k: 'B', name: 'Red pen batsu', note: 'tapered pen strokes, as a teacher marks', svg: `<path d="M3.2 5.2C3.6 3.6 5.4 3 6.6 4c4 3.6 9 9.6 14.6 16.6C15 15.6 9 11 3.8 7.2c-.6-.5-.8-1.3-.6-2z" fill="currentColor"/><path d="M18.4 3.2c1.2-.6 2.6.2 2.4 1.6-.2.8-.6 1.4-1.2 2C14.6 11.8 9.2 16.6 2.8 21.2c5-5.8 9.8-11.6 14.4-17 .3-.4.7-.8 1.2-1z" fill="currentColor"/>` },
+  { k: 'C', name: 'Ringed ×', note: 'outline ring with ×', svg: `<circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>` },
+  { k: 'D', name: 'Bare ×', note: 'heavy cross, no container', svg: `<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3.6" stroke-linecap="square"/>` },
+];
+const missMark = (o, sm) => o.html ? o.html(sm) : `<i class="m${sm ? ' sm' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${o.svg}</svg></i>`;
+
+// Connectors: prompt to answer. All drawn, none is an arrow character.
+const CONN = [
+  { k: '0', name: 'Now', note: 'line and dot', now: true, html: `<i class="to to-now"></i>` },
+  { k: 'A', name: 'Chevron head', note: 'line with an open head', html: `<i class="to to-a"><svg viewBox="0 0 24 16"><path d="M1.5 8h19M15 2.8L20.6 8 15 13.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i>` },
+  { k: 'B', name: 'Brush sweep', note: 'thin to thick, ends in a point', html: `<i class="to to-b"><svg viewBox="0 0 24 12"><path d="M.8 5.9C7 5.6 12.5 4.6 17.2 3.4c1.5-.4 2.4-.3 3.4.4L23.4 6l-2.8 2.2c-1 .7-1.9.8-3.4.4C12.5 7.4 7 6.4.8 6.1z" fill="currentColor"/></svg></i>` },
+  { k: 'C', name: 'Chevron', note: 'a single drawn ›', html: `<i class="to to-c"><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>` },
+  { k: 'D', name: 'Growing dots', note: 'small to large', html: `<i class="to to-d"><svg viewBox="0 0 24 10"><circle cx="2.5" cy="5" r="1.3" fill="currentColor"/><circle cx="10" cy="5" r="2" fill="currentColor"/><circle cx="19.5" cy="5" r="3.4" fill="currentColor"/></svg></i>` },
+];
+
+const head = (o, big) => `<header><span class="k">${o.k}</span><span class="big">${big}</span><b>${o.name}</b><span>${o.note}</span></header>`;
+const bigMiss = o => o.html ? '<i class="m-now" style="width:30px;height:30px;box-shadow:none"></i>' : `<i class="m" style="width:44px;height:44px"><svg viewBox="0 0 24 24">${o.svg}</svg></i>`;
+const bigConn = o => `<span style="display:flex;align-items:center;font-size:44px;color:var(--page-ink)">${o.html}</span>`;
+
+const missPane = (o, theme) => `<div class="pane ${theme}">
+  <div class="ctx"><span class="row">${missMark(o)}<span class="ro">ki</span></span><span class="you">chi</span></div>
+  <div class="ctx"><span class="key">${missMark(o, true)}<span style="margin-left:8px">コ</span><span class="k">ー</span><span>ヒ</span><span>ー</span></span></div>
+  <div class="ctx raise"><span class="row"><span class="kana">き</span>${missMark(o)}<span class="ro">ki</span></span><span class="sline">Misses come back soon</span></div>
+</div>`;
+
+const connPane = (o, theme) => `<div class="pane ${theme}">
+  <div class="cards">
+    <div class="card"><span class="ex"><i class="jp">か</i>${o.html}ka</span><b>Read</b></div>
+    <div class="card"><span class="ex">koohii${o.html}<i class="jp">コーヒー</i></span><b>Spell</b></div>
+  </div>
+  <div class="ctx raise"><span class="row" style="gap:0"><span class="kana">き</span><span style="font-size:22px;display:flex;align-items:center">${o.html}</span><span class="ro">ki</span></span><span class="sline">Give the romaji</span></div>
+</div>`;
+
+document.getElementById('miss').innerHTML = MISS.map(o => `<section class="opt${o.now ? ' now' : ''}">${head(o, bigMiss(o))}${missPane(o, 'light')}${missPane(o, 'dark')}</section>`).join('');
+document.getElementById('conn').innerHTML = CONN.map(o => `<section class="opt${o.now ? ' now' : ''}">${head(o, bigConn(o))}${connPane(o, 'light')}${connPane(o, 'dark')}</section>`).join('');
+</script>
+</body>
+</html>

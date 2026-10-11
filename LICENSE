@@ -1,0 +1,13 @@
+Copyright (c) 2026 justinn (https://github.com/jmfntla). All rights reserved.
+
+No part of this software, its source code, design or content may be copied,
+modified, distributed or used without prior written permission from the
+copyright holder.
+
+Third-party material keeps its own licence:
+
+- js/strokes-data.js holds kana stroke data derived from KanjiVG
+  (https://kanjivg.tagaini.net) by Ulrich Apel, licensed under
+  Creative Commons Attribution-Share Alike 3.0
+  (https://creativecommons.org/licenses/by-sa/3.0/). That file stays under
+  CC BY-SA 3.0.

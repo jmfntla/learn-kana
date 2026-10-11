@@ -63,6 +63,16 @@ Research: [research/STROKES.md](research/STROKES.md).
 | Tests: every drillable kana taps out | `tests/tappad.test.js` |
 | QA at 390 x 844, light and dark: Read, Find, Words, Spell | browser pane |
 
+## Phase 8 - Search, credits, publishing (done)
+| Step | Output |
+| --- | --- |
+| Chart search: romaji (any accepted spelling, partial), kana in either script, row keys on touch; matches stay in place, the rest dims | `js/search.js`, `js/app.js` |
+| Credits: Made by card in Settings, footer in Help, author meta, LICENSE (all rights reserved; KanjiVG data stays CC BY-SA 3.0) | `js/app.js`, `LICENSE` |
+| "Romaji", not "reading", wherever the UI means the romaji | `js/help.js` |
+| Miss mark is a tilted hanko with a cross; the connector is a line with a chevron head | `css/app.css`, [research/marks.html](research/marks.html) |
+| Publish only `site/` (the files in the `sw.js` SHELL); dev files never ship; recorder loads on demand | `scripts/site.mjs`, `package.json` |
+| Tests | `tests/search.test.js`, `tests/site.test.js` |
+
 ## Acceptance checks
 * `npm test` green.
 * Every kana can be answered by Keys, Pad, and Pick (covered by tests).
