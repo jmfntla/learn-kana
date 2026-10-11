@@ -43,8 +43,9 @@ Docs under `docs/` are exempt from the word limits, not from the arrow rule.
 
 ## Rule 2: Visual style
 
-Sleek, minimal, mostly monochrome (black and white with gradients). One
-accent: the red seal, used only for misses.
+Sleek, minimal, mostly monochrome (black and white with gradients). Two
+accents, each with one job: the red seal, used only for misses, and indigo,
+used only for the row keys of the tap pads.
 
 Avoid:
 

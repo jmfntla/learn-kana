@@ -38,6 +38,8 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 * `o` counts for を only; it does not leak into ウォ.
 * Strict mode (setting) accepts Hepburn only.
 * Words accept every legal combination: long mark as `-` or the doubled vowel, sokuon as a doubled consonant (`kitchin` and `kicchin`) or `xtsu`.
+* `ji` / `zu` mean じ / ず, the modern spelling (現代仮名遣い); ぢ / づ are kept for rendaku and repeated sounds (はなぢ, つづく). ぢ づ ぢゃ ぢゅ ぢょ are drilled only where the kana is the prompt (Read, Write Twin), never from a reading (Find, Write with romaji or sound). Answering ぢ for "ji" still counts, and a chip shows the usual way: し ゛ = じ.
+* `di` / `du` / `dya`... belong to ぢ / づ / ぢゃ only; じ does not take `di`.
 
 ## 3. Modes
 
@@ -56,30 +58,31 @@ Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100,
 ### Keys (desktop default)
 Type romaji. Auto-submits the moment the text is a correct answer, so no Enter needed; Enter submits a wrong one. Typing anywhere refocuses the field.
 
+### One model for every tap input
+Pad, Row, then kana and the Kana pad all build a kana the way it is written: a chart row, a full-size kana in it, then ゛ or ゜, then a small kana.
+
+| Kana | Taps |
+| --- | --- |
+| し, ち, つ, ふ | s, し; t, ち; t, つ; h, ふ |
+| じ | s, し, ゛ |
+| しゃ | s, し, small, ゃ |
+| じゃ | s, し, ゛, small, ゃ |
+| ファ, ティ, ヴァ | h, フ, small, ァ; t, テ, small, ィ; a, ウ, ゛, small, ァ |
+
+* There are no sh / ch / ts / f / j keys, no voiced rows, no yoon or loanword rows.
+* Row keys (a k s t n h m y r w) are indigo and show the row's first kana with its consonant (さ s). ん closes the w- row; the obsolete ゐ ゑ join it when in play.
+* Under the kana, a bar: ゛ and ゜ (only if a voiced row is in play), small (only if yoon or loanword sounds are), Enter.
+* A tapped kana waits only while a mark or small kana in play could still change it; Enter or a second tap sends it plain. Otherwise it goes straight in (every kana, when only Base is drilled).
+* A physical keyboard still works with the pads showing.
+
 ### Pad (touch default)
-Two taps per syllable, no phone keyboard.
-
-```
-[ k ][ s ][ sh ][ t ][ ch ]     onset row: real Hepburn spellings,
-[ ts][ n ][ h  ][ f ][ m  ]     built only from the kana in play
-[ a ][ i ][ u ][ e ][ o ]       nucleus row relabels after an onset:
-[ya ][yu ][yo ][ n ]            k gives ka ki ku ke ko
-```
-
-* Bare vowels and ん need one tap.
-* Nuclei that cannot follow the chosen onset are disabled.
-* Words mode adds a long-mark key and delete; syllables append until the word is complete, and the first impossible syllable counts as a miss.
-* A physical keyboard still works with the pad showing.
+The tap model above with readings on the keys: s gives sa shi su se so, small gives a i u e o ya yu yo. Words mode adds a long-mark key and delete; a kana joins the word when the next one starts, and the first impossible syllable counts as a miss.
 
 ### Full chart (romaji to kana)
-Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. `ぢ`/`じ` both count for "ji".
+Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. ぢ also counts for "ji", with the し ゛ = じ chip.
 
 ### Row, then kana (romaji to kana on phones)
-Two taps. First a grid of rows, each key showing the row's first kana and its consonant (か k-, さ s-, た t-...), with a divider between groups. Then that row's kana alone, as large keys, plus a back key.
-
-Voiced rows have no keys of their own; they are written the way they are in Japanese, as the root kana plus a mark. べ is the h- row, then へ, then ゛; ぺ ends with ゜ instead; ぎゃ is the ky- row, きゃ, ゛. When voiced rows are in play, the root rows (k s t h, ky sh ch hy) show a mark bar under the kana: ゛ (and ゜ on h- and hy-) plus Enter. Tapping a kana in those rows selects it; a mark sends the voiced kana, Enter or a second tap sends it plain. Rows that take no mark, and every row when only Base is drilled, send on the first kana tap as before.
-
-A miss opens the correct root row with the root kana and the right mark filled in, and outlines the wrong kana or wrong mark that was given.
+The tap model above with kana on the keys, rows and kana on one screen. A miss fills the right row, kana, mark and small key, and outlines the ones given.
 
 ### Draw (Find, Spell, Write)
 The writing box from Write (see 4d), always in Recall: write the answer, one box per kana, graded on OK or by itself once every box reads right. Stroke order is graded as set (Strict or Shape only, shown under Answer with). Spell gives as many boxes as the word has kana; a same-length alternate spelling also counts. Slips also land in each kana's writing record and the Writing mistakes bar; writing levels change only in Write.
@@ -106,7 +109,7 @@ Prompt romaji follows each script: hiragana long vowels written out (`sensei` = 
 
 **Keys** convert romaji live, like a Japanese keyboard: `-` = ー, doubled consonant = っ, `nn`/`n'` = ん, `x`/`l` prefix = small kana. In katakana `ti di tu du wo wi we` give the loanword sounds (ティ, ウォ...). Tab switches script when the tag is hidden. Correct answers submit themselves.
 
-**Kana pad**: one key per chart row (k s t n h m y r w) plus `small`; vowel keys write that row's kana and show it with its reading. Special spellings stay in their row: し is s + i, ち and つ are t + i and t + u, ふ is h + u; ya/yu/yo after a row write its yoon (しゃ is s + ya). There are no voiced or extended keys. A voiced kana is its root kana plus a mark, as on a Japanese phone keyboard: べ is h, e, then ゛; ぺ ends with ゜; じゃ is s, ya, ゛. Extended katakana use `small`: ティ is t, e, small, i; ファ is h, u, small, a; ヴァ is u, ゛, small, a. A mark goes on the last full-size kana written; the same mark again takes it off, the other mark swaps it (ば, ぱ), and a mark that would not make a kana is disabled. Extra keys: ー, っ, ゛, ゜, script switch (hidden tag), delete, OK.
+**Kana pad**: the tap model (see 4) with kana only on the keys, written as tapped: row keys, then the row's kana. A voiced kana is its root kana plus a mark, as on a Japanese phone keyboard: べ is h, へ, ゛. Yoon and extended katakana take `small`: しゃ is s, し, small, ゃ; ティ is t, テ, small, ィ; ヴァ is a, ウ, ゛, small, ァ. A mark goes on the last full-size kana written; the same mark again takes it off, the other mark swaps it (ば, ぱ), and a mark that would not make a kana is disabled. Extra keys: ー, っ, ゛, ゜, small, script switch (hidden tag), delete, OK.
 
 **Tiles**: the word's kana shuffled with decoys built from real slips: small/large (ッ/ツ), voiced/unvoiced (ハ/パ), ー vs a vowel, lookalikes (シ/ツ), the other script when the tag is hidden.
 
@@ -164,7 +167,7 @@ Rows, seconds, cards and order work as in Read and Find. Seconds stretch with th
 | Wrong script | あ for ア |
 
 * Small kana are told by size and place: written in the lower-left quarter of the box (the 十字 guides), no bigger than 60% of it.
-* Accepted: joined き さ こ り, two-stroke そ; ぢ or じ for "ji"; お for を when the prompt is Sound.
+* Accepted: joined き さ こ り, two-stroke そ; ぢ for "ji" (with the し ゛ = じ chip); お for を when the prompt is Sound.
 * Not graded: stroke endings (とめ, はね, はらい), which way ゜ goes round, which ゛ tick comes first.
 * Shape only: order and direction slips still show and are counted, but the card is right.
 * Shape check sets how far a drawing may stray before it is not the kana (also in Settings; it applies to Draw in Find and Spell too). Loose is for writers who find Normal harsh: on very messy synthetic writing it accepts 96% against Normal's 88%, and still tells lookalikes apart (ぬ/め, シ/ツ, ソ/ン); only the closest pairs (わ/れ) blur. Tight asks for writing close to the model. Small kana are judged the same at every level.
@@ -243,10 +246,12 @@ Chosen in the style atlas (`docs/research/styles.html`, plate 10).
 | ink | #0a0a0a | #f4f4f2 |
 | muted | #6d6d70 | #9d9da1 |
 | seal (misses only) | #cf3a22 | #ff5236 |
+| row (tap-pad row keys only) | #2b3a86 | #34459c |
 
 * Gradients: graphite radial light at the top of the page, vertical ink-to-grey fill on large glyphs and the Start button.
 * Type: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Zen Kaku Gothic New (kana; swappable).
 * Correct answers stay monochrome; red appears only for a miss.
+* Indigo marks the row keys of the tap pads and nothing else, so a row never reads as a kana.
 * No emoji, no icon library: the eight icons are hand-drawn SVG symbols.
 * Copy: labels only. No captions explaining what a control obviously does.
 
