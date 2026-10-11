@@ -92,33 +92,6 @@ export function settle(input, script) {
   return kana + rest;
 }
 
-// Kana pad: a row key, then a vowel key, laid out like the chart. Special
-// spellings stay in their own row: し is s + i, ち and つ are t + i and t + u,
-// ふ is h + u. No voiced rows (べ is h + e, then ゛; see addMark) and no
-// extended rows (ティ is t + e, then small + i).
-const CHART = {
-  '': 'あいうえお', k: 'かきくけこ', s: 'さしすせそ', t: 'たちつてと', n: 'なにぬねの',
-  h: 'はひふへほ', m: 'まみむめも', y: 'や ゆ よ', r: 'らりるれろ', w: 'わ   を',
-};
-const YOON = 'ゃゅょ';
-const SMALL_VOWELS = 'ぁぃぅぇぉ';
-export const PAD_ONSETS = Object.keys(CHART).filter(Boolean);
-export const PAD_NUCLEI = ['a', 'i', 'u', 'e', 'o', 'ya', 'yu', 'yo'];
-
-// The hiragana a row key plus a vowel key writes, or null when the chart has
-// a gap there. With `small`, the vowel keys write ぁぃぅぇぉ ゃゅょ.
-export function padKana(onset, nucleus, small = false) {
-  const col = PAD_NUCLEI.indexOf(nucleus);
-  if (col < 0) return null;
-  if (small) return onset ? null : (SMALL_VOWELS + YOON)[col];
-  const row = CHART[onset];
-  if (row === undefined) return null;
-  if (col < 5) return row[col] === ' ' ? null : row[col];
-  if (!onset) return row === CHART[''] ? CHART.y[(col - 5) * 2] : null; // や ゆ よ
-  if (onset === 'y' || onset === 'w') return null;
-  return row[1] + YOON[col - 5]; // きゃ: the i-column kana plus small ゃ
-}
-
 // ゛ and ゜ go on the last full-size kana, the way a Japanese phone keyboard
 // adds them after the kana: へ then ゛ is べ, しゃ then ゛ is じゃ, ウ then ゛
 // is ヴ. The same mark again takes it off; the other mark swaps it (ば, ぱ).

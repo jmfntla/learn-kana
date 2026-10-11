@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BY_KANA, ITEMS } from '../js/data.js';
-import { isCorrect, isPrefix, guessItem, padParts, padLayout, wordCorrect, wordPrefix, tokenize, toHiragana } from '../js/romaji.js';
+import { isCorrect, isPrefix, guessItem, wordCorrect, wordPrefix, tokenize, toHiragana } from '../js/romaji.js';
 
 const k = c => BY_KANA.get(c);
 
@@ -46,26 +46,6 @@ test('guessItem maps a typed reading back to kana in the same script', () => {
   assert.equal(guessItem('tsu', 'k').kana, 'ツ');
   assert.equal(guessItem('shi', 'h').kana, 'し');
   assert.equal(guessItem('qq', 'h'), null);
-});
-
-test('pad parts use real Hepburn onsets', () => {
-  assert.deepEqual(padParts('shi'), ['sh', 'i']);
-  assert.deepEqual(padParts('chi'), ['ch', 'i']);
-  assert.deepEqual(padParts('tsu'), ['ts', 'u']);
-  assert.deepEqual(padParts('kya'), ['k', 'ya']);
-  assert.deepEqual(padParts('ya'), ['', 'ya']);
-  assert.deepEqual(padParts('n'), ['', 'n']);
-  assert.deepEqual(padParts('xtsu'), ['x', 'tsu']);
-  assert.deepEqual(padParts('ye'), ['y', 'e']);
-});
-
-test('every item can be entered on the pad', () => {
-  const L = padLayout(ITEMS);
-  for (const i of ITEMS) {
-    const [o, n] = padParts(i.romaji);
-    assert.ok(L.valid.get(o)?.has(n), `${i.kana} ${i.romaji}`);
-    assert.ok(isCorrect(i, o + n), `${i.kana} via pad`);
-  }
 });
 
 test('words: long vowels, sokuon, and n', () => {

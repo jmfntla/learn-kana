@@ -27,43 +27,6 @@ export function guessItem(input, script) {
     || null;
 }
 
-// ---- Pad decomposition -------------------------------------------------
-// The tap pad builds a syllable as onset + nucleus ("sh" + "i"). Onsets
-// are the real Hepburn spellings, so the pad teaches the romanisation.
-
-export function padParts(romaji) {
-  if (romaji === 'n') return ['', 'n'];
-  if (romaji.startsWith('x')) {
-    const rest = romaji.slice(1);
-    return ['x', rest];
-  }
-  for (let cut = 0; cut < romaji.length; cut += 1) {
-    const onset = romaji.slice(0, cut);
-    const nucleus = romaji.slice(cut);
-    // Shortest onset wins, so "ya" stays a bare syllable instead of y + a.
-    if (['a', 'i', 'u', 'e', 'o', 'ya', 'yu', 'yo'].includes(nucleus)) return [onset, nucleus];
-  }
-  return [romaji, ''];
-}
-
-export const ONSET_ORDER = ['', 'k', 's', 'sh', 't', 'ch', 'ts', 'n', 'h', 'f', 'm', 'y', 'r', 'w', 'g', 'z', 'j', 'd', 'b', 'p', 'v', 'kw', 'gw', 'x'];
-export const NUCLEUS_ORDER = ['a', 'i', 'u', 'e', 'o', 'ya', 'yu', 'yo', 'n', 'tsu', 'wa', 'ka', 'ke'];
-
-// Build the pad layout for a pool of items: which onsets exist and which
-// nuclei each onset can take.
-export function padLayout(items) {
-  const map = new Map();
-  for (const item of items) {
-    const [onset, nucleus] = padParts(item.romaji);
-    if (!map.has(onset)) map.set(onset, new Set());
-    map.get(onset).add(nucleus);
-  }
-  map.set('', map.get('') || new Set(['a', 'i', 'u', 'e', 'o']));
-  const onsets = ONSET_ORDER.filter(o => map.has(o)).concat([...map.keys()].filter(o => !ONSET_ORDER.includes(o)));
-  const nuclei = NUCLEUS_ORDER.filter(n => [...map.values()].some(s => s.has(n)));
-  return { onsets, nuclei, valid: map };
-}
-
 // ---- Words ---------------------------------------------------------------
 
 const SMALL_Y = 'ゃゅょャュョ';

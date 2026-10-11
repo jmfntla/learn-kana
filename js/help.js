@@ -11,6 +11,9 @@ const markSvg = s => `<svg class="dmk" role="img" aria-label="${s}"><use href="#
 const mark = s => `<span class="dp on dmark">${markSvg(s)}</span>`;
 const mk = markSvg;
 const ro = s => `<span class="dro">${s}</span>`;
+// A row key: indigo, with the row's first kana and its consonant.
+const rk = (kana, c) => `<span class="drk"><b class="jp">${kana}</b>${c}</span>`;
+const kt = (s, cls = '') => `<span class="dtile jp${cls}">${s}</span>`;
 const tag = s => `<span class="dtag jp">${s}</span>`;
 // Prompt-to-answer connector: a drawn line and dot, never an arrow character.
 const ar = '<i class="to" role="img" aria-label="to"></i>';
@@ -97,10 +100,11 @@ export const TOPICS = {
   pad: {
     title: 'Tap pad',
     steps: [
-      [row(on('k'), ar, p('ka'), p('ki'), p('ku'), p('ke'), p('ko')), 'Tap a consonant, the row relabels'],
-      [row(p('ki'), ar, ro('ki')), 'Tap the syllable to answer'],
-      [row(p('a'), p('i'), p('u'), p('e'), p('o'), p('n')), 'Vowels and ん are one tap'],
-      [row(on('sh'), p('i'), ar, ro('shi')), 'Real spellings: sh, ch, ts, f'],
+      [row(rk('さ', 's'), ar, p('sa'), on('shi'), p('su'), p('se'), p('so')), 'Tap a row, then the kana'],
+      [row(rk('た', 't'), p('ta'), on('chi'), on('tsu'), p('te'), p('to')), 'chi and tsu are t- row kana'],
+      [row(rk('さ', 's'), on('shi'), mark('゛'), ar, ro('ji')), `Voiced: kana, then ${mk('゛')}`],
+      [row(rk('さ', 's'), on('shi'), p('small'), p('ya'), ar, ro('sha')), 'Yoon: small ya after shi'],
+      [row(on('shi'), p('Enter')), 'Plain: Enter, or tap it again'],
     ],
   },
   board: {
@@ -114,12 +118,11 @@ export const TOPICS = {
   rows: {
     title: 'Row, then kana',
     steps: [
-      [row(ro('ke'), ar, on('か<small> k</small>'), p('さ'), p('た')), 'Tap the row'],
-      [row(`<span class="dtile jp">か</span>`, `<span class="dtile jp">き</span>`, `<span class="dtile jp">く</span>`, `<span class="dtile jp on">け</span>`, `<span class="dtile jp">こ</span>`), 'Then the kana in it'],
-      [row(ro('be'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゛')), `Voiced: root row, root kana, ${mk('゛')}`],
-      [row(ro('pe'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゜')), `Or ${mk('゜')} for p-`],
-      [row(`<span class="dtile jp on">け</span>`, p('Enter')), 'Plain: Enter, or tap it again'],
-      [row(p('<svg><use href="#i-back"/></svg> k- row')), 'Wrong row? Go back'],
+      [row(ro('ke'), ar, rk('か', 'k'), kt('か'), kt('き'), kt('く'), kt('け', ' on'), kt('こ')), 'Tap the row, then the kana'],
+      [row(ro('be'), ar, rk('は', 'h'), kt('へ', ' on'), mark('゛')), `Voiced: root kana, then ${mk('゛')}`],
+      [row(ro('pe'), ar, rk('は', 'h'), kt('へ', ' on'), mark('゜')), `Or ${mk('゜')} for p-`],
+      [row(ro('sha'), ar, rk('さ', 's'), kt('し', ' on'), p('small'), kt('ゃ')), 'Yoon: small ゃ after し'],
+      [row(kt('け', ' on'), p('Enter')), 'Plain: Enter, or tap it again'],
     ],
   },
   pick: {
@@ -144,10 +147,11 @@ export const TOPICS = {
   'spell-pad': {
     title: 'Kana pad',
     steps: [
-      [row(on('t'), p('i'), ar, out('ち')), 'Row, then vowel'],
-      [row(on('h'), p('e'), mark('゛'), ar, out('べ')), `Voiced: add ${mk('゛')} or ${mk('゜')} after`],
+      [row(rk('た', 't'), kt('ち', ' on'), ar, out('ち')), 'Row, then kana'],
+      [row(rk('は', 'h'), kt('へ'), mark('゛'), ar, out('べ')), `Voiced: add ${mk('゛')} or ${mk('゜')} after`],
+      [row(rk('さ', 's'), kt('し'), p('small'), kt('ゃ'), ar, out('しゃ')), 'Yoon: small ゃ after し'],
       [row(p('ー'), p('っ'), p('small')), 'Long mark, small tsu, small next kana'],
-      [row(on('t'), p('e'), on('small'), p('i'), ar, out('ティ')), 'small + vowel adds a small kana'],
+      [row(rk('た', 't'), kt('テ'), on('small'), kt('ィ'), ar, out('ティ')), 'Loanwords: small kana after'],
       [row(p('<svg><use href="#i-del"/></svg>')), 'Delete the last kana'],
       [row(p('OK')), 'Submit'],
     ],

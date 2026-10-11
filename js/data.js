@@ -172,27 +172,8 @@ export function rowCells(rowId, script) {
   return list.map((kana, col) => (kana ? BY_ID.get(slug(script, kana)) : null));
 }
 
-// Voiced rows are written as their root row plus a mark: が is か with ゛,
-// ぱ is は with ゜, ぎゃ is きゃ with ゛. Columns line up with the root row.
 export const DAKUTEN = '゛';
 export const HANDAKUTEN = '゜';
-export const MARKED_ROWS = {
-  g: ['k', DAKUTEN], z: ['s', DAKUTEN], d: ['t', DAKUTEN], b: ['h', DAKUTEN], p: ['h', HANDAKUTEN],
-  gy: ['ky', DAKUTEN], j: ['sh', DAKUTEN], dy: ['ch', DAKUTEN], by: ['hy', DAKUTEN], py: ['hy', HANDAKUTEN],
-};
-
-// The root kana and mark an item is written with (mark is null for plain kana).
-export function markRoot(item) {
-  const m = MARKED_ROWS[item.row];
-  if (!m) return { root: item, mark: null };
-  return { root: rowCells(m[0], item.script)[item.col], mark: m[1] };
-}
-
-// The kana written as `item` plus `mark`, or null when that combination is not a kana.
-export function withMark(item, mark) {
-  const row = Object.keys(MARKED_ROWS).find(r => MARKED_ROWS[r][0] === item.row && MARKED_ROWS[r][1] === mark);
-  return row ? rowCells(row, item.script)[item.col] || null : null;
-}
 
 // ---- Pads ------------------------------------------------------------------
 // Every tap input writes a kana the way it is written by hand: a full-size

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPELL, spellDeck, spellRomaji, spellAccepts } from '../js/spell-data.js';
-import { convert, settle, padKana, addMark, toKatakana, PAD_ONSETS, PAD_NUCLEI } from '../js/ime.js';
+import { convert, settle, addMark, toKatakana } from '../js/ime.js';
+import { PAD_ROWS, SMALL_KANA, padCells } from '../js/data.js';
 import { diagnose, classifyPair } from '../js/mistakes.js';
 import { tokenize, toHiragana } from '../js/romaji.js';
 
@@ -60,15 +61,9 @@ test('convert keeps an unfinished syllable as rest', () => {
   assert.deepEqual(convert('kan', 'h'), { kana: 'か', rest: 'n' });
 });
 
-// Every key the kana pad has, as hiragana written: row + vowel, small + vowel,
-// ん, っ and ー. Voiced and extended kana are not keys; they take a mark or
-// a small kana after.
-const PAD_KEYS = new Map();
-for (const n of PAD_NUCLEI) {
-  for (const o of ['', ...PAD_ONSETS]) if (padKana(o, n)) PAD_KEYS.set(padKana(o, n), `${o}+${n}`);
-  PAD_KEYS.set(padKana('', n, true), `small+${n}`);
-}
-PAD_KEYS.set('ん', 'n').set('っ', 'っ').set('ー', 'ー');
+// Every key the kana pad has, as hiragana written: each chart row's kana,
+// the small kana, っ and ー. Voiced kana are not keys; they take a mark after.
+const PAD_KEYS = new Set([...PAD_ROWS.flatMap(r => padCells(r, 'h').map(i => i.kana)), ...SMALL_KANA.h, 'ー']);
 
 // Writes a word one kana at a time on the pad, adding ゛ / ゜ after a kana.
 function padWrite(w) {
@@ -88,21 +83,10 @@ test('every spell word can be built on the kana pad', () => {
   for (const w of SPELL) assert.equal(padWrite(w), w.kana);
 });
 
-test('pad rows hold their special spellings', () => {
-  assert.equal(padKana('s', 'i'), 'し');
-  assert.equal(padKana('t', 'i'), 'ち');
-  assert.equal(padKana('t', 'u'), 'つ');
-  assert.equal(padKana('h', 'u'), 'ふ');
-  assert.equal(padKana('s', 'ya'), 'しゃ');
-  assert.equal(padKana('t', 'yo'), 'ちょ');
-  assert.equal(padKana('', 'yu'), 'ゆ');
-  assert.equal(padKana('y', 'i'), null);
-  assert.equal(padKana('w', 'o'), 'を');
-  assert.equal(padKana('', 'a', true), 'ぁ');
-});
-
-test('the pad has only chart rows: no voiced, special or extended onsets', () => {
-  assert.deepEqual(PAD_ONSETS, ['k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w']);
+test('the kana pad has chart rows only, and yoon take a small kana', () => {
+  assert.ok(PAD_KEYS.has('し') && PAD_KEYS.has('ち') && PAD_KEYS.has('つ') && PAD_KEYS.has('ふ'));
+  assert.ok(PAD_KEYS.has('ゃ') && PAD_KEYS.has('ぁ') && PAD_KEYS.has('ん'));
+  assert.ok(!PAD_KEYS.has('しゃ') && !PAD_KEYS.has('じ'));
 });
 
 test('marks go on the last full-size kana', () => {
