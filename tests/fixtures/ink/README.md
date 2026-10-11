@@ -31,4 +31,6 @@ prints how many samples meet their label, the most common misses, and what other
   "samples": [ { "k": "あ", "label": "right", "s": [[[x, y], ...], ...], "pointer": "touch", "box": 300, "at": "2026-10-11" } ] }
 ```
 
+Fixtures may also use the label `shape` (the kana with a stroke missing, extra or split at a corner) and a `note`, for samples relabelled after review: a sample recorded as Right that turns out to hold a real slip is kept, under the label for that slip.
+
 `s` is the strokes in drawing order, in the 109 x 109 box (KanjiVG's), y down. `box` is the box's width on screen in pixels.

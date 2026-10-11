@@ -12,6 +12,7 @@ export function hasStrokes(text) {
 }
 
 export function pathsOf(ch) {
+  if (BIG_OF.has(ch)) return strokesOf(ch).map(pts => `M${pts.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join('L')}`);
   return STROKES[ch] || [];
 }
 
@@ -79,8 +80,17 @@ export function parsePath(d, steps = 8) {
 const cache = new Map();
 // Strokes of one character as point lists in the 109 box.
 export function strokesOf(ch) {
-  if (!cache.has(ch)) cache.set(ch, pathsOf(ch).map(d => parsePath(d)));
+  if (!cache.has(ch)) cache.set(ch, BIG_OF.has(ch) ? smallStrokes(BIG_OF.get(ch)) : pathsOf(ch).map(d => parsePath(d)));
   return cache.get(ch);
+}
+
+// Small kana are written in the lower-left quarter of the box, as horizontal
+// writing places them: the full-size kana's strokes, scaled into that
+// quarter. (KanjiVG puts them low and centred; the checker and every model
+// drawing use this placement instead, so what is shown is what is graded.)
+const SMALL_AT = { scale: 0.46, x: 4, y: 54 };
+function smallStrokes(big) {
+  return strokesOf(big).map(s => s.map(([x, y]) => [x * SMALL_AT.scale + SMALL_AT.x, y * SMALL_AT.scale + SMALL_AT.y]));
 }
 
 export function pathLength(pts) {

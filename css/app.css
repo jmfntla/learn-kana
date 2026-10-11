@@ -947,7 +947,8 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .rec > .seg { width: min(100%, 360px); }
 .rec .seg button { padding: 8px 6px; font-size: 13px; }
 .rec-prompt { display: flex; align-items: baseline; gap: 12px; }
-.rec-prompt b { font-family: var(--kana); font-size: 56px; line-height: 1.1; }
+.rec-cell { width: 76px; --sw: 6; }
+.rec-prompt { align-items: center; }
 .rec-prompt span { font-family: var(--mono); color: var(--muted); }
 #rec-writer { width: 100%; --wbox: min(86vw, 52vh, 360px); }
 .rec-skip { width: min(100%, 360px); }

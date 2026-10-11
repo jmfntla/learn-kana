@@ -1,4 +1,4 @@
-import { strokeSvg, guideSvg, strokeList } from './stroke-svg.js';
+import { strokeSvg, guideSvg } from './stroke-svg.js';
 
 // Help topics. Each step pairs a small animated demo with one short line:
 // the demo carries the explanation, the line only names what to do.
@@ -19,8 +19,6 @@ const bad = s => `<span class="dbad">${s}</span>`;
 // A kana drawing itself, stroke by stroke.
 const draw = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { kind: 'anim', ...opts })}</span>`;
 const still = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { guide: true, ...opts })}</span>`;
-// A small kana as it should be written: in the lower-left quarter of the box.
-const quarter = big => `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}<g transform="translate(4 54) scale(.46)" style="--sw:12">${strokeList(big).map(x => `<path d="${x.d}"/>`).join('')}</g></svg></span>`;
 const emptyBox = `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}</svg></span>`;
 const row = (...parts) => `<div class="demo">${parts.map((x, i) => `<span class="ds" style="--d:${i}">${x}</span>`).join('')}</div>`;
 
@@ -81,8 +79,8 @@ export const TOPICS = {
     title: 'Writing box',
     steps: [
       [row(p('Undo'), p('Clear'), on('OK')), 'Undo takes back a stroke'],
-      [row(quarter('や')), 'Small kana sit low and left'],
-      [row(still('き', { kind: 'order' }), quarter('や')), 'One box per kana'],
+      [row(still('ゃ', { kind: 'order' })), 'Small kana sit low and left'],
+      [row(still('き', { kind: 'order' }), still('ゃ', { kind: 'order' })), 'One box per kana'],
       [row(k('Enter')), 'Submit, or wait a moment'],
     ],
   },

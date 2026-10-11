@@ -21,10 +21,11 @@ export const MEETS = {
   order: r => r.types.includes('order'),
   direction: r => r.types.includes('direction'),
   other: (r, s) => !r.ok && r.got !== s.k,
+  shape: r => !r.ok && r.types.includes('shape'), // the kana, with a stroke missing, extra or split
 };
 
 // Required share of samples meeting their label, per label.
-export const BAR = { right: 0.95, order: 0.85, direction: 0.85, other: 0.9 };
+export const BAR = { right: 0.95, order: 0.85, direction: 0.85, other: 0.9, shape: 0.85 };
 
 export function score(samples) {
   const by = {};

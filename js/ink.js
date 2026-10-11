@@ -248,8 +248,9 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   }
 
   function markSlips(r) {
-    const bad = new Set([...r.order, ...r.reversed, ...r.extra]);
-    const wrongShape = r.types.some(t => t !== 'order' && t !== 'direction');
+    // A stroke split at its corner: only the two halves are wrong.
+    const bad = new Set([...r.order, ...r.reversed, ...r.extra, ...(r.split || [])]);
+    const wrongShape = !(r.split || []).length && r.types.some(t => t !== 'order' && t !== 'direction');
     [...inkG.children].forEach((p, i) => { if (bad.has(i) || wrongShape) p.classList.add('bad'); });
     let marks = '';
     if (r.order.length) {
