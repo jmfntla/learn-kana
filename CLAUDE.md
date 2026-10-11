@@ -2,7 +2,9 @@
 
 Hiragana and katakana drills. Static site, ES modules, no build step.
 `npm test` runs the unit tests (`node --test`). `npm run bundle` writes the
-single-file preview to `dist/kuro.html`.
+single-file preview to `dist/kuro.html`. `npm run site` writes `site/`, the
+only folder that gets deployed: files ship only if they are in the `SHELL`
+list in `sw.js`, so a new runtime file goes there.
 
 ## Rule 1: Show, don't tell
 
@@ -24,8 +26,8 @@ this? If yes, don't add it.
 - An example beats a description: show か beside ka, not "Type the reading
   of the kana".
 - No arrow characters (→ ← ⇄ or ASCII ->) in the UI, help, or docs. To link
-  a prompt to its answer use the drawn connector (`.to`, a short line and a
-  dot), or words ("Row, then kana").
+  a prompt to its answer use the drawn connector (`.to`, a short line with an
+  open chevron head, drawn in CSS), or words ("Row, then kana").
 - Labels are nouns or short verbs: `Cards`, `Seconds`, `Start`.
 - A help or tutorial step is one demo plus one line.
 
@@ -44,7 +46,8 @@ Docs under `docs/` are exempt from the word limits, not from the arrow rule.
 ## Rule 2: Visual style
 
 Sleek, minimal, mostly monochrome (black and white with gradients). Two
-accents, each with one job: the red seal, used only for misses, and indigo,
+accents, each with one job: the red seal (a tilted hanko with a cross cut
+out), used only for misses, and indigo,
 used only for the row keys of the tap pads.
 
 Avoid:

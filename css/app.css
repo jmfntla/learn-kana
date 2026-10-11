@@ -248,6 +248,24 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .kcell::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--ink) var(--m, 0%), transparent var(--m, 0%)); }
 .kcell.gap { background: transparent; border-style: dashed; border-color: var(--line); pointer-events: none; }
 .kcell.gap::after { display: none; }
+.chart-find { display: grid; gap: 10px; margin: -8px 0 22px; }
+.kfind { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 6px 0 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); transition: border-color .15s; }
+.kfind:focus-within { border-color: var(--ink); }
+.kfind > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.kfind input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.kfind input::placeholder { color: var(--muted); opacity: .55; }
+.kfind input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.kfind-x { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 8px; color: var(--muted); }
+.kfind-x svg { width: 16px; height: 16px; }
+.kfind-x[hidden] { display: none; }
+.chart-rows { display: none; }
+@media (pointer: coarse) { .chart-rows { display: grid; } }
+.chart .kcell { transition: border-color .15s, transform .12s, opacity .15s, box-shadow .15s; }
+.chart.finding .kcell:not(.hit) { opacity: .16; }
+.chart .kcell.hit { border-color: var(--ink); }
+.chart .kcell.top { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.chart.finding .chart-sec.none .ktable { display: none; }
+.chart.finding .chart-sec.none h2 { opacity: .4; margin: 0; }
 
 /* ---- Stats ------------------------------------------------------------ */
 .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 18px; }
@@ -327,8 +345,12 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .glyph.shake { animation: shake .32s; }
 @keyframes rise { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+/* The miss mark: a red hanko, stamped slightly askew, with a cross cut out. */
+.seal, .dseal { position: relative; display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 22%; background: var(--seal); transform: rotate(-6deg); }
+.seal::before, .seal::after, .dseal::before, .dseal::after { content: ""; position: absolute; left: 50%; top: 50%; width: 58%; height: 13%; min-height: 2px; border-radius: 1px; background: #fff; transform: translate(-50%, -50%) rotate(45deg); }
+.seal::after, .dseal::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .answer { min-height: 34px; font-family: var(--mono); font-size: 22px; display: flex; align-items: center; gap: 12px; }
-.answer .seal { width: 12px; height: 12px; border-radius: 50%; background: var(--seal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--seal) 18%, transparent); }
+.answer .seal { width: 20px; height: 20px; }
 .answer .you { font-size: 13px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--seal); }
 .answer .snd { width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; color: var(--muted); }
 .answer .snd:hover { color: var(--ink); background: var(--raise); }
@@ -596,7 +618,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .sp-key { display: inline-flex; align-items: center; gap: 4px; font-family: var(--kana); font-weight: 700; font-size: 30px; letter-spacing: .04em; padding: 4px 12px; border-radius: 10px; }
 .sp-key:hover { background: var(--raise); }
 .sp-key .k { box-shadow: inset 0 -3px 0 var(--seal); }
-.sp-key .seal { width: 10px; height: 10px; border-radius: 50%; background: var(--seal); margin-right: 8px; }
+.sp-key .seal { width: 15px; height: 15px; margin-right: 8px; }
 .sp-key svg { width: 16px; height: 16px; color: var(--muted); margin-left: 8px; }
 .mchips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .mchip { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--seal) 50%, transparent); color: var(--seal); }
@@ -665,7 +687,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .dar { color: var(--muted); }
 .dor, .dvs { font-size: 12px; color: var(--muted); }
 .dbad { font-family: var(--mono); font-size: 12px; color: var(--seal); }
-.dseal { width: 10px; height: 10px; border-radius: 50%; background: var(--seal); }
+.dseal { width: 16px; height: 16px; }
 .dok { color: var(--ink); font-weight: 700; }
 .dtile { font-size: 15px; font-family: var(--mono); min-width: 40px; height: 40px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface); display: inline-grid; place-items: center; }
 .dtile.jp { font-family: var(--kana); font-weight: 700; font-size: 20px; }
@@ -841,7 +863,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 /* Prompt-to-answer connector: a short drawn line ending in a dot. Arrow
    characters are not used anywhere in the UI (CLAUDE.md, rule 1). */
 .to { display: inline-block; position: relative; width: .95em; height: 1.5px; margin: 0 .45em; vertical-align: middle; background: currentColor; opacity: .45; border-radius: 1px; }
-.to::after { content: ""; position: absolute; right: -2px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: currentColor; }
+.to::after { content: ""; position: absolute; right: .5px; top: 50%; width: .32em; height: .32em; min-width: 5px; min-height: 5px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; border-radius: 0 1px 0 0; transform: translateY(-50%) rotate(45deg); }
 
 /* ---- Stroke drawings (KanjiVG centrelines) ------------------------------ */
 .sv { display: block; width: 100%; height: auto; color: var(--ink); overflow: visible; }
@@ -935,6 +957,22 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 #opt-prompt svg { width: 17px; height: 17px; }
 #opt-prompt .jp { font-family: var(--kana); font-weight: 700; font-size: 16px; }
 .credit { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* ---- Credits: Settings colophon, Help footer ----------------------------- */
+.colophon { margin-top: 22px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, var(--raise), var(--surface) 72%); }
+.colo-by { display: flex; align-items: center; gap: 16px; padding: 18px; color: var(--ink); text-decoration: none; }
+.colo-k { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 14px; background: var(--ink); color: var(--on-ink); font-family: var(--jp); font-weight: 900; font-size: 32px; line-height: 1; }
+.colo-who { display: grid; gap: 3px; min-width: 0; }
+.colo-who small, .colo-src small { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.colo-who b { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.colo-who span { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.colo-src { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--line); }
+.help-by { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); text-decoration: none; }
+.help-by b { color: var(--ink); font-weight: 600; }
+.help-by .colo-k { width: 26px; height: 26px; border-radius: 7px; font-size: 15px; }
+@media (hover: hover) {
+  .colo-by:hover .colo-who span, .help-by:hover b { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+}
 @media (max-width: 640px) {
   .mode-cards .mcard:last-child:nth-child(odd) { min-height: 112px; }
 }

@@ -12,7 +12,7 @@ import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
 import { strokeSvg, strokeFrames, strokeList, totalTime } from './stroke-svg.js';
 import { createWriter } from './ink.js';
-import { startRecorder } from './recorder.js';
+import { searchChart, searchRow } from './search.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -24,6 +24,7 @@ const coarse = window.matchMedia('(pointer: coarse)');
 
 let pickerGroup = 'gojuon';
 let chartScript = 'h';
+let chartRow = null; // row key picked in the chart search strip
 
 // ---- Theme & font ----------------------------------------------------------
 
@@ -1849,7 +1850,76 @@ function renderChart() {
     speak(item.kana);
     openDetail(item);
   }));
+  renderChartRows();
+  paintChartFind(chartFind());
 }
+
+// ---- Chart search ----------------------------------------------------------
+// Matches stay where they sit on the chart; everything else dims and groups
+// with no match fold to their heading. Row keys do the same without a keyboard.
+
+function chartFind() {
+  return chartRow ? searchRow(chartRow, chartScript) : searchChart($('#chart-q').value, chartScript);
+}
+
+function renderChartRows() {
+  const el = $('#chart-rows');
+  el.innerHTML = PAD_ROWS.map(r => `<button type="button" class="rk${chartRow === r ? ' on' : ''}" data-row="${r}" aria-label="${r} row"><b class="jp">${padCells(r, chartScript)[0].kana}</b><span>${r}</span></button>`).join('');
+  el.querySelectorAll('.rk').forEach(b => b.addEventListener('click', () => {
+    chartRow = chartRow === b.dataset.row ? null : b.dataset.row;
+    $('#chart-q').value = '';
+    renderChartRows();
+    findInChart();
+  }));
+}
+
+function paintChartFind(res) {
+  const hits = new Set(res ? res.ids : []);
+  $('#chart').classList.toggle('finding', !!res);
+  $$('#chart .kcell[data-id]').forEach(c => {
+    c.classList.toggle('hit', hits.has(c.dataset.id));
+    c.classList.toggle('top', !chartRow && !!res && c.dataset.id === res.ids[0]);
+  });
+  $$('#chart .chart-sec').forEach(sec => sec.classList.toggle('none', !!res && !sec.querySelector('.hit')));
+  $('#chart-q-x').hidden = !$('#chart-q').value && !chartRow;
+}
+
+// Kana typed in the other script switches the chart to it.
+function findInChart() {
+  const res = chartFind();
+  if (res && res.script !== chartScript) {
+    chartScript = res.script;
+    renderChart();
+  } else paintChartFind(res);
+  const first = res && res.ids[0] && $(`#chart .kcell[data-id="${CSS.escape(res.ids[0])}"]`);
+  if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function clearChartFind() {
+  $('#chart-q').value = '';
+  chartRow = null;
+  renderChartRows();
+  paintChartFind(null);
+}
+
+$('#chart-q').addEventListener('input', () => {
+  if (chartRow) { chartRow = null; renderChartRows(); }
+  findInChart();
+});
+$('#chart-q').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { clearChartFind(); return; }
+  if (e.key !== 'Enter') return;
+  const res = chartFind();
+  if (!res || !res.ids.length) return;
+  e.target.blur();
+  const item = BY_ID.get(res.ids[0]);
+  speak(item.kana);
+  openDetail(item);
+});
+$('#chart-q-x').addEventListener('click', () => {
+  clearChartFind();
+  if (!coarse.matches) $('#chart-q').focus();
+});
 
 // Strokes view: each kana drawn from its strokes, the first darkest, with a
 // dot where each stroke starts.
@@ -2007,6 +2077,20 @@ function switchHtml(id, on) {
   return `<button type="button" class="switch" id="${id}" role="switch" aria-checked="${on}"></button>`;
 }
 
+// ---- Credits ---------------------------------------------------------------
+
+const AUTHOR = { name: 'justinn', url: 'https://github.com/jmfntla', handle: 'github.com/jmfntla' };
+
+function colophonHtml() {
+  return `<footer class="colophon">
+      <a class="colo-by" href="${AUTHOR.url}" target="_blank" rel="noopener">
+        <span class="colo-k" aria-hidden="true">黒</span>
+        <span class="colo-who"><small>Made by</small><b>${AUTHOR.name}</b><span>${AUTHOR.handle}</span></span>
+      </a>
+      <div class="colo-src"><small>Stroke data</small><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
+    </footer>`;
+}
+
 function openSettings() {
   const body = $('#sheet-body');
   body.innerHTML = `
@@ -2022,7 +2106,6 @@ function openSettings() {
       <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
       <div class="set-row"><span>Shape check</span>${segHtml('s-check', [['loose', 'Loose'], ['normal', 'Normal'], ['tight', 'Tight']], S.drawCheck)}</div>
       <div class="set-row"><span>Ink smoothing</span>${segHtml('s-smooth', [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong']], S.inkSmooth)}</div>
-      <div class="set-row"><span>Stroke data</span><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
           <button type="button" id="s-export">Export</button>
@@ -2030,7 +2113,8 @@ function openSettings() {
           <button type="button" class="danger" id="s-reset">Reset</button>
         </div>
       </div>
-    </div>`;
+    </div>
+    ${colophonHtml()}`;
   const bindS = (id, key, parse, after) => body.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
     S[key] = parse(b.dataset.v);
     body.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
@@ -2214,7 +2298,8 @@ function openHelp(topic) {
   body.innerHTML = `
     <h2 id="sheet-title">${esc(TOPICS[current].title)}</h2>
     <div class="help-topics" role="tablist">${order.map(id => `<button type="button" role="tab" data-t="${id}" class="${id === current ? 'on' : ''}">${esc(TOPICS[id].title)}</button>`).join('')}</div>
-    ${renderTopic(current)}`;
+    ${renderTopic(current)}
+    <a class="help-by" href="${AUTHOR.url}" target="_blank" rel="noopener"><span class="colo-k" aria-hidden="true">黒</span>Made by <b>${AUTHOR.name}</b></a>`;
   body.querySelectorAll('.help-topics button').forEach(b => b.addEventListener('click', () => openHelp(b.dataset.t)));
   $('#sheet').classList.add('help');
   if ($('#sheet').hidden) openSheet();
@@ -2242,8 +2327,9 @@ function toast(text) {
 applyTheme();
 renderToday();
 route();
-// Dev only: record handwriting samples for tuning (js/recorder.js).
-if (new URLSearchParams(location.search).has('record')) startRecorder();
+// Dev only: record handwriting samples for tuning (js/recorder.js). Loaded on
+// demand so the published site can leave it out.
+if (new URLSearchParams(location.search).has('record')) import('./recorder.js').then(m => m.startRecorder());
 primeVoices();
 coarse.addEventListener?.('change', () => renderLaunch());
 window.addEventListener('pagehide', store.flush);

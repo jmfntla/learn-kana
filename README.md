@@ -3,7 +3,7 @@
 Hiragana and katakana reading drills. Tap pad for phones, keys for desktop.
 
 ```
-npm start      # serves on http://localhost:8080
+npm run dev    # serves the repo on http://localhost:8080
 npm test       # unit tests, no dependencies
 node scripts/ink-report.mjs   # handwriting checker against recorded samples
 ```
@@ -11,7 +11,9 @@ node scripts/ink-report.mjs   # handwriting checker against recorded samples
 Record handwriting for that report at `/?record` (dev only, see [tests/fixtures/ink/README.md](tests/fixtures/ink/README.md)).
 
 
-Static files, no build. Deploy the repo root to any static host.
+Static files, no build. Publishing ships only `site/`, never the repo root: it holds only what visitors load (no docs, tests, scripts or notes). `npm run build` writes it and `npm start` builds and serves it on `$PORT`, which is what Railway runs by default.
+
+Made by [justinn](https://github.com/jmfntla). All rights reserved, see [LICENSE](LICENSE). Stroke data from [KanjiVG](https://kanjivg.tagaini.net), CC BY-SA 3.0.
 
 | | |
 | --- | --- |

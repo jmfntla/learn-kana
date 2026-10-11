@@ -15,7 +15,7 @@ const ro = s => `<span class="dro">${s}</span>`;
 const rk = (kana, c) => `<span class="drk"><b class="jp">${kana}</b>${c}</span>`;
 const kt = (s, cls = '') => `<span class="dtile jp${cls}">${s}</span>`;
 const tag = s => `<span class="dtag jp">${s}</span>`;
-// Prompt-to-answer connector: a drawn line and dot, never an arrow character.
+// Prompt-to-answer connector: a drawn line and chevron, never an arrow character.
 const ar = '<i class="to" role="img" aria-label="to"></i>';
 export const TO = ar;
 const bad = s => `<span class="dbad">${s}</span>`;
@@ -39,7 +39,7 @@ export const TOPICS = {
   recall: {
     title: 'Read',
     steps: [
-      [row(out('き'), ar, ro('ki')), 'Give the reading'],
+      [row(out('き'), ar, ro('ki')), 'Give the romaji'],
       [row(ro('shi'), '<span class="dor">or</span>', ro('si')), 'Hepburn and common spellings both count'],
       [row(out('き'), `<span class="dseal"></span>`, ro('ki')), 'Misses come back soon'],
     ],
@@ -47,7 +47,7 @@ export const TOPICS = {
   reverse: {
     title: 'Find',
     steps: [
-      [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the reading'],
+      [row(ro('nu'), ar, out('ぬ')), 'Find the kana for the romaji'],
       [row(`<span class="dchip">Full chart</span>`, '<span class="dor">or</span>', `<span class="dchip">Pick 4</span>`), 'Chart, rows, Pick 4, or draw'],
     ],
   },
@@ -203,8 +203,8 @@ export function renderTopic(id, max = Infinity) {
 // example carries the explanation.
 const TO_EX = '<i class="to" role="img" aria-label="to"></i>';
 export const MODES = [
-  { id: 'recall', name: 'Read', line: 'Kana to reading.', ex: `<i class="jp">か</i>${TO_EX}ka` },
-  { id: 'reverse', name: 'Find', line: 'Reading to kana.', ex: `ka${TO_EX}<i class="jp">か</i>` },
+  { id: 'recall', name: 'Read', line: 'Kana to romaji.', ex: `<i class="jp">か</i>${TO_EX}ka` },
+  { id: 'reverse', name: 'Find', line: 'Romaji to kana.', ex: `ka${TO_EX}<i class="jp">か</i>` },
   { id: 'words', name: 'Words', line: 'Read whole words.', ex: `<i class="jp">ねこ</i>${TO_EX}neko` },
   { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: `koohii${TO_EX}<i class="jp">コーヒー</i>` },
   { id: 'write', name: 'Write', line: 'Write it, stroke by stroke.', ex: `ka${TO_EX}<i class="mc-sv">${strokeSvg('か', { kind: 'anim', speed: 0.8 })}</i>` },
