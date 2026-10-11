@@ -149,6 +149,14 @@
             <button type="button" data-v="shape">Shape only</button>
           </div>
         </div>
+        <div class="field" id="field-drawcheck" hidden>
+          <span class="lbl">Shape check</span>
+          <div class="seg" id="opt-drawcheck">
+            <button type="button" data-v="loose">Loose</button>
+            <button type="button" data-v="normal">Normal</button>
+            <button type="button" data-v="tight">Tight</button>
+          </div>
+        </div>
         <div class="field">
           <span class="lbl">Seconds</span>
           <div class="seg seg-num" id="opt-timer">
@@ -262,8 +270,7 @@
     </form>
     <div class="pad" id="pad">
       <div class="pad-read" id="pad-read" aria-live="polite"></div>
-      <div class="pad-onsets" id="pad-onsets"></div>
-      <div class="pad-nuclei" id="pad-nuclei"></div>
+      <div class="pad-keys" id="pad-keys"></div>
     </div>
     <div class="choices" id="choices"></div>
     <div class="board" id="board" hidden></div>

@@ -9,6 +9,8 @@
 // (format: tests/fixtures/ink/README.md).
 import { ITEMS } from './data.js';
 import { createWriter } from './ink.js';
+import { strokeSvg } from './stroke-svg.js';
+import { BIG_OF } from './strokes.js';
 
 const KEY = 'kuro.ink';
 const LABELS = [['right', 'Right'], ['order', 'Order'], ['direction', 'Direction'], ['other', 'Other kana']];
@@ -40,7 +42,7 @@ export function startRecorder() {
     </div>
     <div class="seg" id="rec-label">${LABELS.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
     <div class="seg" id="rec-script"><button type="button" data-v="h" class="jp">ひ</button><button type="button" data-v="k" class="jp">カ</button><button type="button" data-v="both">Both</button></div>
-    <div class="rec-prompt"><b class="jp" id="rec-kana"></b><span id="rec-rom"></span></div>
+    <div class="rec-prompt"><span class="rec-cell" id="rec-kana"></span><span class="sp-tag" id="rec-small" hidden>small</span><span id="rec-rom"></span></div>
     <div id="rec-writer"></div>
     <button type="button" class="pk fn rec-skip" id="rec-skip">Skip</button>`;
   document.body.appendChild(el);
@@ -62,8 +64,10 @@ export function startRecorder() {
     const least = Math.min(...pool.map(count));
     const choices = pool.filter(c => count(c) === least);
     kana = choices[Math.floor(Math.random() * choices.length)];
-    el.querySelector('#rec-kana').textContent = kana;
-    el.querySelector('#rec-rom').textContent = ROMAJI.get(kana) || '';
+    // Drawn in a box at its size and place, so a small kana shows as small.
+    el.querySelector('#rec-kana').innerHTML = strokeSvg(kana, { guide: true, label: kana });
+    el.querySelector('#rec-small').hidden = !BIG_OF.has(kana);
+    el.querySelector('#rec-rom').textContent = ROMAJI.get(kana) || ROMAJI.get(BIG_OF.get(kana)) || '';
     el.querySelector('#rec-n').textContent = samples.length;
     el.querySelectorAll('#rec-label button').forEach(b => b.classList.toggle('on', b.dataset.v === label));
     el.querySelectorAll('#rec-script button').forEach(b => b.classList.toggle('on', b.dataset.v === scripts));

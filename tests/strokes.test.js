@@ -92,3 +92,11 @@ test('variant forms: joined き さ こ り, two-stroke そ', () => {
   assert.ok(pathLength(top) < 45 && pathLength(rest) > 150);
   assert.deepEqual(counts('あ'), [3]);
 });
+
+test('small kana are drawn where the checker wants them: low and left', async () => {
+  const { drawnSmall, normalize } = await import('../js/handwriting.js');
+  for (const [big, small] of SMALL_OF) {
+    assert.ok(drawnSmall(normalize(strokesOf(small)).box), small);
+    assert.ok(!drawnSmall(normalize(strokesOf(big)).box), big);
+  }
+});

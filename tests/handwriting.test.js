@@ -146,3 +146,50 @@ test('fast enough to grade on a phone', () => {
   for (let k = 0; k < 4; k += 1) for (const [c, s] of samples) evaluate(s, c);
   assert.ok((performance.now() - t) / 20 < 15, 'over 15 ms per box');
 });
+
+test('a stroke lifted at its corner is read as the kana, with a shape slip', () => {
+  const rng = makeRng(13);
+  // ア's first stroke, drawn as two: across, then down to the left.
+  const [first, second] = strokesOf('ア');
+  const corner = first.reduce((best, p, i) => (p[0] > first[best][0] ? i : best), 0);
+  const split = [first.slice(0, corner + 1), first.slice(corner), second];
+  const r = evaluate(synth(split, rng), 'ア');
+  assert.equal(r.got, 'ア');
+  assert.ok(r.types.includes('shape'));
+  assert.deepEqual(r.split, [0, 1]);
+});
+
+test('marks are judged by kind, not by exactly where they sit', () => {
+  const rng = makeRng(14);
+  // ゛ drawn well up and out to the right of the kana.
+  const ba = strokesOf('バ').map((s, i) => (i >= 2 ? s.map(([x, y]) => [x + 6, y - 14]) : s));
+  assert.ok(evaluate(synth(ba, rng), 'バ').ok);
+  // The right body with the wrong mark is still a dakuten slip.
+  const pa = strokesOf('パ');
+  assert.deepEqual(evaluate(synth(pa, rng), 'バ').types, ['dakuten']);
+  // お ends in a short stroke up and to the right; it is not a mark.
+  assert.ok(evaluate(synth('お', rng), 'お').ok);
+  assert.ok(evaluate(synth('む', rng), 'む').ok);
+});
+
+test('Shape check: Loose forgives more, Tight less, lookalikes still caught', async () => {
+  const { checkStroke: check } = await import('../js/handwriting.js');
+  const chars = [...new Set(ITEMS.flatMap(i => [...i.kana]))];
+  const rate = level => {
+    const rng = makeRng(15);
+    let ok = 0;
+    for (const c of chars) if (evaluate(synth(c, rng, { mess: 2.2, quarter: BIG_OF.has(c) }), c, { level }).ok) ok += 1;
+    return ok / chars.length;
+  };
+  const [tight, normal, loose] = ['tight', 'normal', 'loose'].map(rate);
+  assert.ok(tight < normal && normal < loose, `${tight} ${normal} ${loose}`);
+  const rng = makeRng(16);
+  for (const [drawn, want] of [['ぬ', 'め'], ['シ', 'ツ'], ['ソ', 'ン'], ['は', 'ほ'], ['る', 'ろ'], ['か', 'が']]) {
+    assert.ok(!evaluate(synth(drawn, rng), want, { level: 'loose' }).ok, `${drawn} for ${want}`);
+  }
+  // Trace and Guided: Loose lets a stroke stray further.
+  const [first] = strokesOf('く');
+  const off = first.map(([x, y]) => [x + 17, y]);
+  assert.ok(!check(off, strokesOf('く'), 0).ok);
+  assert.ok(check(off, strokesOf('く'), 0, { level: 'loose' }).ok);
+});

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, BY_KANA } from '../js/data.js';
-import { buildPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX, stageFor, writeAccepts, writeMs } from '../js/engine.js';
+import { buildPool, readingPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX, stageFor, writeAccepts, writeMs } from '../js/engine.js';
 
 const pool = buildPool({ h: new Set(['a', 'k']), k: new Set() });
 
@@ -103,6 +103,16 @@ test('write: kana that answer the same prompt', () => {
   assert.ok(writeAccepts(by('を'), 'sound').includes('お'));
   assert.ok(!writeAccepts(by('を'), 'romaji').includes('お'));
   assert.deepEqual(writeAccepts(by('ぢ'), 'twin'), []);
+});
+
+test('a reading prompt means the usual kana: ぢ and づ sit out', () => {
+  const by = k => BY_KANA.get(k);
+  const pool = ['じ', 'ぢ', 'ず', 'づ', 'だ', 'ぢゃ', 'じゃ', 'ヂ', 'ジ'].map(by);
+  assert.deepEqual(readingPool(pool).map(i => i.kana), ['じ', 'ず', 'だ', 'じゃ', 'ジ']);
+  assert.equal(by('ぢ').usual, 'じ');
+  assert.equal(by('ヅ').usual, 'ズ');
+  assert.equal(by('ぢょ').usual, 'じょ');
+  assert.equal(by('で').usual, undefined);
 });
 
 test('write time is judged per stroke', () => {

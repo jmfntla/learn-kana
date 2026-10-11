@@ -8,7 +8,7 @@
 | Step | Output |
 | --- | --- |
 | Kana inventory, all variations, word list | `js/data.js` |
-| Romaji matching, pad decomposition, word spellings | `js/romaji.js` |
+| Romaji matching, word spellings | `js/romaji.js` |
 | Scheduler, sessions, distractors, summaries | `js/engine.js` |
 | Persistence, streaks, export/import | `js/store.js` |
 | Unit tests (27) | `tests/` |
@@ -54,6 +54,14 @@ Research: [research/STROKES.md](research/STROKES.md).
 | Draw as an answer input in Find and Spell | `js/app.js` |
 | Handwriting recorder (`?record`), tuning report, recorded-sample test | `js/recorder.js`, `scripts/ink-report.mjs`, `tests/recorded.test.js` |
 | QA at 390 x 844 and 375 x 667, light and dark: no horizontal scroll, box and keys on screen | browser pane |
+
+## Phase 7 - One tap model (done)
+| Step | Output |
+| --- | --- |
+| "ji" / "zu" mean じ / ず; ぢ / づ only with the kana as the prompt; し ゛ = じ chip | `js/data.js`, `js/engine.js`, `js/app.js` |
+| Row, kana, ゛ / ゜, small kana in every tap input; indigo row keys | `js/tappad.js`, `js/app.js`, `css/app.css` |
+| Tests: every drillable kana taps out | `tests/tappad.test.js` |
+| QA at 390 x 844, light and dark: Read, Find, Words, Spell | browser pane |
 
 ## Acceptance checks
 * `npm test` green.

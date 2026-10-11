@@ -1,4 +1,4 @@
-import { strokeSvg, guideSvg, strokeList } from './stroke-svg.js';
+import { strokeSvg, guideSvg } from './stroke-svg.js';
 
 // Help topics. Each step pairs a small animated demo with one short line:
 // the demo carries the explanation, the line only names what to do.
@@ -11,6 +11,9 @@ const markSvg = s => `<svg class="dmk" role="img" aria-label="${s}"><use href="#
 const mark = s => `<span class="dp on dmark">${markSvg(s)}</span>`;
 const mk = markSvg;
 const ro = s => `<span class="dro">${s}</span>`;
+// A row key: indigo, with the row's first kana and its consonant.
+const rk = (kana, c) => `<span class="drk"><b class="jp">${kana}</b>${c}</span>`;
+const kt = (s, cls = '') => `<span class="dtile jp${cls}">${s}</span>`;
 const tag = s => `<span class="dtag jp">${s}</span>`;
 // Prompt-to-answer connector: a drawn line and dot, never an arrow character.
 const ar = '<i class="to" role="img" aria-label="to"></i>';
@@ -19,8 +22,6 @@ const bad = s => `<span class="dbad">${s}</span>`;
 // A kana drawing itself, stroke by stroke.
 const draw = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { kind: 'anim', ...opts })}</span>`;
 const still = (s, opts = {}) => `<span class="dsv">${strokeSvg(s, { guide: true, ...opts })}</span>`;
-// A small kana as it should be written: in the lower-left quarter of the box.
-const quarter = big => `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}<g transform="translate(4 54) scale(.46)" style="--sw:12">${strokeList(big).map(x => `<path d="${x.d}"/>`).join('')}</g></svg></span>`;
 const emptyBox = `<span class="dsv"><svg class="sv" viewBox="0 0 109 109" aria-hidden="true">${guideSvg(1)}</svg></span>`;
 const row = (...parts) => `<div class="demo">${parts.map((x, i) => `<span class="ds" style="--d:${i}">${x}</span>`).join('')}</div>`;
 
@@ -75,14 +76,15 @@ export const TOPICS = {
       [row(still('あ', { kind: 'ghost' }), still('あ', { kind: 'frame', upto: 1 }), emptyBox), 'Trace, then guided, then from memory'],
       [row(draw('シ'), '<span class="dvs">vs</span>', draw('ツ')), 'シ rises, ツ falls'],
       [row(`<span class="mchip">Stroke order</span>`, `<span class="mchip">Direction</span>`), 'Wrong order or direction is a miss'],
+      [row(`<span class="dchip">Loose</span>`, `<span class="dchip">Normal</span>`, `<span class="dchip">Tight</span>`), 'Too strict? Loosen the shape check'],
     ],
   },
   draw: {
     title: 'Writing box',
     steps: [
       [row(p('Undo'), p('Clear'), on('OK')), 'Undo takes back a stroke'],
-      [row(quarter('や')), 'Small kana sit low and left'],
-      [row(still('き', { kind: 'order' }), quarter('や')), 'One box per kana'],
+      [row(still('ゃ', { kind: 'order' })), 'Small kana sit low and left'],
+      [row(still('き', { kind: 'order' }), still('ゃ', { kind: 'order' })), 'One box per kana'],
       [row(k('Enter')), 'Submit, or wait a moment'],
     ],
   },
@@ -98,10 +100,11 @@ export const TOPICS = {
   pad: {
     title: 'Tap pad',
     steps: [
-      [row(on('k'), ar, p('ka'), p('ki'), p('ku'), p('ke'), p('ko')), 'Tap a consonant, the row relabels'],
-      [row(p('ki'), ar, ro('ki')), 'Tap the syllable to answer'],
-      [row(p('a'), p('i'), p('u'), p('e'), p('o'), p('n')), 'Vowels and ん are one tap'],
-      [row(on('sh'), p('i'), ar, ro('shi')), 'Real spellings: sh, ch, ts, f'],
+      [row(rk('さ', 's'), ar, p('sa'), on('shi'), p('su'), p('se'), p('so')), 'Tap a row, then the kana'],
+      [row(rk('た', 't'), p('ta'), on('chi'), on('tsu'), p('te'), p('to')), 'chi and tsu are t- row kana'],
+      [row(rk('さ', 's'), on('shi'), mark('゛'), ar, ro('ji')), `Voiced: kana, then ${mk('゛')}`],
+      [row(rk('さ', 's'), on('shi'), p('small'), p('ya'), ar, ro('sha')), 'Yoon: small ya after shi'],
+      [row(on('shi'), p('Enter')), 'Plain: Enter, or tap it again'],
     ],
   },
   board: {
@@ -115,12 +118,11 @@ export const TOPICS = {
   rows: {
     title: 'Row, then kana',
     steps: [
-      [row(ro('ke'), ar, on('か<small> k</small>'), p('さ'), p('た')), 'Tap the row'],
-      [row(`<span class="dtile jp">か</span>`, `<span class="dtile jp">き</span>`, `<span class="dtile jp">く</span>`, `<span class="dtile jp on">け</span>`, `<span class="dtile jp">こ</span>`), 'Then the kana in it'],
-      [row(ro('be'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゛')), `Voiced: root row, root kana, ${mk('゛')}`],
-      [row(ro('pe'), ar, on('は<small> h</small>'), `<span class="dtile jp on">へ</span>`, mark('゜')), `Or ${mk('゜')} for p-`],
-      [row(`<span class="dtile jp on">け</span>`, p('Enter')), 'Plain: Enter, or tap it again'],
-      [row(p('<svg><use href="#i-back"/></svg> k- row')), 'Wrong row? Go back'],
+      [row(ro('ke'), ar, rk('か', 'k'), kt('か'), kt('き'), kt('く'), kt('け', ' on'), kt('こ')), 'Tap the row, then the kana'],
+      [row(ro('be'), ar, rk('は', 'h'), kt('へ', ' on'), mark('゛')), `Voiced: root kana, then ${mk('゛')}`],
+      [row(ro('pe'), ar, rk('は', 'h'), kt('へ', ' on'), mark('゜')), `Or ${mk('゜')} for p-`],
+      [row(ro('sha'), ar, rk('さ', 's'), kt('し', ' on'), p('small'), kt('ゃ')), 'Yoon: small ゃ after し'],
+      [row(kt('け', ' on'), p('Enter')), 'Plain: Enter, or tap it again'],
     ],
   },
   pick: {
@@ -145,10 +147,11 @@ export const TOPICS = {
   'spell-pad': {
     title: 'Kana pad',
     steps: [
-      [row(on('t'), p('i'), ar, out('ち')), 'Row, then vowel'],
-      [row(on('h'), p('e'), mark('゛'), ar, out('べ')), `Voiced: add ${mk('゛')} or ${mk('゜')} after`],
+      [row(rk('た', 't'), kt('ち', ' on'), ar, out('ち')), 'Row, then kana'],
+      [row(rk('は', 'h'), kt('へ'), mark('゛'), ar, out('べ')), `Voiced: add ${mk('゛')} or ${mk('゜')} after`],
+      [row(rk('さ', 's'), kt('し'), p('small'), kt('ゃ'), ar, out('しゃ')), 'Yoon: small ゃ after し'],
       [row(p('ー'), p('っ'), p('small')), 'Long mark, small tsu, small next kana'],
-      [row(on('t'), p('e'), on('small'), p('i'), ar, out('ティ')), 'small + vowel adds a small kana'],
+      [row(rk('た', 't'), kt('テ'), on('small'), kt('ィ'), ar, out('ティ')), 'Loanwords: small kana after'],
       [row(p('<svg><use href="#i-del"/></svg>')), 'Delete the last kana'],
       [row(p('OK')), 'Submit'],
     ],

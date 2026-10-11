@@ -79,11 +79,11 @@ const ROWS = [
 // Alternate spellings accepted as correct. Keyed by the Hepburn reading.
 // Nihon-shiki / kunrei forms plus the IME spellings people actually type.
 export const ALIASES = {
-  shi: ['si'], chi: ['ti'], tsu: ['tu'], fu: ['hu'], ji: ['zi', 'di'], zu: ['du'],
+  shi: ['si'], chi: ['ti'], tsu: ['tu'], fu: ['hu'], ji: ['zi'],
   wo: ['o'], n: ['nn', "n'"],
   sha: ['sya'], shu: ['syu'], sho: ['syo'],
   cha: ['tya', 'cya'], chu: ['tyu', 'cyu'], cho: ['tyo', 'cyo'],
-  ja: ['jya', 'zya', 'dya'], ju: ['jyu', 'zyu', 'dyu'], jo: ['jyo', 'zyo', 'dyo'],
+  ja: ['jya', 'zya'], ju: ['jyu', 'zyu'], jo: ['jyo', 'zyo'],
   xa: ['la'], xi: ['li'], xu: ['lu'], xe: ['le'], xo: ['lo'],
   xya: ['lya'], xyu: ['lyu'], xyo: ['lyo'], xtsu: ['ltsu', 'xtu', 'ltu'], xwa: ['lwa'],
   xka: ['lka'], xke: ['lke'],
@@ -102,8 +102,13 @@ const SMALL_ROWS = [
 // ウォ is "wo" but must not take "o"; that shortcut belongs to を alone.
 const ROW_ONLY_ALIASES = { wo: 'w', wi: 'lw', we: 'lw' };
 
-// Extra readings for one row only: the obsolete kana read i / e today.
-const ROW_EXTRA = { old: { wi: ['i'], we: ['e'] } };
+// Extra readings for one row only: the obsolete kana read i / e today, and
+// the nihon-shiki spellings di / du belong to ぢ / づ, never to じ / ず.
+const ROW_EXTRA = {
+  old: { wi: ['i'], we: ['e'] },
+  d: { ji: ['di'], zu: ['du'] },
+  dy: { ja: ['dya'], ju: ['dyu'], jo: ['dyo'] },
+};
 
 // Visually confusable pairs. Used to pick distractors and to label mix-ups.
 export const LOOKALIKES = [
@@ -138,6 +143,16 @@ export const ALL_ITEMS = [...ITEMS, ...build(SMALL_ROWS)];
 export const BY_ID = new Map(ALL_ITEMS.map(i => [i.id, i]));
 export const BY_KANA = new Map(ALL_ITEMS.map(i => [i.kana, i]));
 
+// ぢ づ ぢゃ ぢゅ ぢょ read the same as じ ず じゃ じゅ じょ. Modern spelling
+// (現代仮名遣い) writes ji / zu as じ / ず, keeping ぢ / づ for rendaku and
+// repeated sounds (はなぢ, つづく). `usual` names the kana a romaji prompt
+// means; items that have one are only drilled with the kana in sight.
+const USUAL_ROW = { d: 'z', dy: 'j' };
+for (const i of ITEMS) {
+  const twin = USUAL_ROW[i.row] && rowCells(USUAL_ROW[i.row], i.script)[i.col];
+  if (twin && twin.romaji === i.romaji) i.usual = twin.kana;
+}
+
 const LABELS = { a: 'vowels', nn: 'n', lsh: 'sh/j/ch', ltd: 't/d', ltu: 'ts/t/d', lvy: 'ty/fy/vy', old: 'w-' };
 
 export const ROW_ORDER = ROWS.map(r => r[0]);
@@ -157,26 +172,39 @@ export function rowCells(rowId, script) {
   return list.map((kana, col) => (kana ? BY_ID.get(slug(script, kana)) : null));
 }
 
-// Voiced rows are written as their root row plus a mark: が is か with ゛,
-// ぱ is は with ゜, ぎゃ is きゃ with ゛. Columns line up with the root row.
 export const DAKUTEN = '゛';
 export const HANDAKUTEN = '゜';
-export const MARKED_ROWS = {
-  g: ['k', DAKUTEN], z: ['s', DAKUTEN], d: ['t', DAKUTEN], b: ['h', DAKUTEN], p: ['h', HANDAKUTEN],
-  gy: ['ky', DAKUTEN], j: ['sh', DAKUTEN], dy: ['ch', DAKUTEN], by: ['hy', DAKUTEN], py: ['hy', HANDAKUTEN],
-};
 
-// The root kana and mark an item is written with (mark is null for plain kana).
-export function markRoot(item) {
-  const m = MARKED_ROWS[item.row];
-  if (!m) return { root: item, mark: null };
-  return { root: rowCells(m[0], item.script)[item.col], mark: m[1] };
+// ---- Pads ------------------------------------------------------------------
+// Every tap input writes a kana the way it is written by hand: a full-size
+// kana from its chart row, then ゛ or ゜, then any small kana. し is the s-
+// row; じゃ is し, ゛, small ゃ; ファ is フ, small ァ; ヴァ is ウ, ゛, small ァ.
+
+export const PAD_ROWS = ['a', 'k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w'];
+export const SMALL_KANA = { h: [...'ぁぃぅぇぉゃゅょっ'], k: [...'ァィゥェォャュョッ'] };
+const COMBINING = { '\u3099': DAKUTEN, '\u309a': HANDAKUTEN };
+
+// ん closes the w- row, and the obsolete ゐ ゑ sit in it where the old chart
+// had them (わ ゐ ゑ を).
+function padRowOf(item) {
+  return item.row === 'nn' || item.row === 'old' ? 'w' : item.row;
 }
 
-// The kana written as `item` plus `mark`, or null when that combination is not a kana.
-export function withMark(item, mark) {
-  const row = Object.keys(MARKED_ROWS).find(r => MARKED_ROWS[r][0] === item.row && MARKED_ROWS[r][1] === mark);
-  return row ? rowCells(row, item.script)[item.col] || null : null;
+// The full-size kana a pad row offers, in chart order with no gaps.
+export function padCells(rowId, script, { old = false } = {}) {
+  if (rowId !== 'w') return rowCells(rowId, script).filter(Boolean);
+  const [wa, wo] = rowCells('w', script);
+  return [wa, ...(old ? rowCells('old', script) : []), wo, ...rowCells('nn', script)];
+}
+
+// How `kana` is built on a pad: { root, mark, small, row }. っ alone has no
+// root; it is only ever a small kana.
+export function decompose(kana) {
+  const [first, ...rest] = [...kana];
+  const nfd = first.normalize('NFD');
+  const root = BY_KANA.get(nfd[0]);
+  if (!root || root.group === 'small') return { root: null, mark: null, small: [...kana], row: null };
+  return { root, mark: COMBINING[nfd[1]] || null, small: rest, row: padRowOf(root) };
 }
 
 export function rowsForScript(script) {

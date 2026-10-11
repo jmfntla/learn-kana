@@ -1,10 +1,11 @@
-import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark } from './data.js';
-import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
-import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
+import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, DAKUTEN, HANDAKUTEN, PAD_ROWS, SMALL_KANA, padCells, decompose } from './data.js';
+import { isCorrect, guessItem, wordCorrect, wordPrefix, tokenize } from './romaji.js';
+import { padReach, padTiles, padSmalls, withPadMark, withPadSmall, padWaits } from './tappad.js';
+import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
 import * as store from './store.js';
 import { speak, primeVoices, canSpeak } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
-import { convert, settle, addMark, PAD_ONSETS, PAD_NUCLEI, padKana, toKatakana } from './ime.js';
+import { convert, settle, addMark, toKatakana } from './ime.js';
 import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
@@ -281,6 +282,7 @@ bindSeg('opt-order', 'order');
 bindSeg('opt-stage', 'writeStage');
 bindSeg('opt-prompt', 'writePrompt');
 bindSeg('opt-draworder', 'drawOrder');
+bindSeg('opt-drawcheck', 'drawCheck');
 
 function markSeg(id, value) {
   $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === String(value)));
@@ -320,6 +322,8 @@ function renderLaunch() {
   $('#field-stage').hidden = !write;
   $('#field-prompt').hidden = !write;
   $('#field-draworder').hidden = !write && effectiveInput() !== 'draw';
+  $('#field-drawcheck').hidden = $('#field-draworder').hidden;
+  markSeg('opt-drawcheck', S.drawCheck);
   markSeg('opt-stage', S.writeStage);
   markSeg('opt-prompt', S.writePrompt);
   markSeg('opt-draworder', S.drawOrder);
@@ -505,9 +509,9 @@ const run = {
   paused: false,
   pausedLeft: 0,
   buffer: '',
-  onset: '',
+  tap: { row: null, staged: '', small: false },
   choices: [],
-  layout: null,
+  reach: null,
   lastCfg: null,
 };
 let runWriter = null;
@@ -536,6 +540,14 @@ function startRun(over = {}) {
     toast('Pick at least one row.');
     return;
   }
+  // "ji" means じ: ぢ and its kin only come up when the kana is the prompt.
+  if (mode === 'reverse' || (mode === 'write' && S.writePrompt !== 'twin')) {
+    cfg.pool = readingPool(cfg.pool);
+    if (!cfg.pool.length) {
+      toast('ぢ and づ rows drill in Read or Twin.');
+      return;
+    }
+  }
   let session;
   try {
     session = createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
@@ -549,19 +561,20 @@ function startRun(over = {}) {
   run.mode = cfg.mode;
   run.timer = cfg.timer;
   run.input = input;
-  run.layout = mode === 'spell' || mode === 'write' ? null : buildPadLayout(session);
-  run.sp = { script: 'h', chunks: [], picked: [], tiles: [], onset: '', small: false, tag: cfg.tag, prompt: cfg.prompt };
+  run.reach = mode === 'spell' || mode === 'write' ? null : buildPadReach(session);
+  run.sp = { script: 'h', chunks: [], picked: [], tiles: [], row: 'a', small: false, tag: cfg.tag, prompt: cfg.prompt };
   $('#result').hidden = true;
   $('#run').hidden = false;
   document.body.style.overflow = 'hidden';
   const sp = mode === 'spell';
   $('#typebox').hidden = run.input !== 'type';
   $('#type-in').placeholder = sp ? 'type romaji, get kana' : 'romaji';
-  $('#pad').hidden = sp || run.input !== 'pad';
+  $('#pad').hidden = sp || (run.input !== 'pad' && run.input !== 'rows');
+  $('#pad').classList.toggle('find', run.input === 'rows');
   $('#kpad').hidden = !sp || run.input !== 'pad';
   $('#tiles').hidden = !sp || run.input !== 'tiles';
   $('#choices').hidden = run.input !== 'choice';
-  $('#board').hidden = run.input !== 'board' && run.input !== 'rows';
+  $('#board').hidden = run.input !== 'board';
   $('#input-zone').classList.toggle('wide', run.input === 'board');
   $('#foot-choice').hidden = run.input !== 'choice';
   $('#sp-tag-run').hidden = !sp;
@@ -573,7 +586,6 @@ function startRun(over = {}) {
   if (run.input === 'draw' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: drawDone, onLockedTap: () => skipHold() });
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
-  if (run.input === 'pad' && !sp) renderPadKeys();
   nextCard();
 }
 
@@ -581,18 +593,6 @@ function inputTopic(mode, input) {
   if (mode === 'write' || input === 'draw') return 'draw';
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
   return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
-}
-
-function buildPadLayout(session) {
-  if (run.mode === 'words' || session.deck[0]?.word) {
-    const items = new Map();
-    for (const w of session.deck) {
-      for (const t of tokenize(w.kana)) if (t.item) items.set(t.item.id, t.item);
-    }
-    const layout = padLayout([...items.values(), BY_KANA.get('っ')]);
-    return { ...layout, words: true };
-  }
-  return { ...padLayout(session.deck), words: false };
 }
 
 function buildSegs() {
@@ -629,7 +629,7 @@ function nextCard() {
   run.card = card;
   run.locked = false;
   run.buffer = '';
-  run.onset = '';
+  resetTap();
   run.drawRes = null;
   $('#run-i').textContent = run.session.index;
   updateSegs();
@@ -671,11 +671,9 @@ function nextCard() {
   } else if (run.input === 'board') {
     renderBoard(card);
   } else if (run.input === 'rows') {
-    run.rowPick = null;
-    run.rowStage = null;
-    renderRowPicker(card);
+    renderPadKeys();
   } else if (run.input === 'draw') {
-    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept: writeAccepts(card, 'romaji') });
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept: writeAccepts(card, 'romaji') });
   } else {
     renderChoices();
   }
@@ -735,7 +733,8 @@ function answer(correct, given, timedOut = false) {
   const reading = card.romaji;
   if (correct) {
     g.classList.add('ok');
-    ans.innerHTML = `<span>${esc(run.mode === 'reverse' ? card.kana : reading)}</span>`;
+    const alt = run.mode === 'reverse' && usualChip(card, given);
+    ans.innerHTML = `<span>${esc(run.mode === 'reverse' ? (alt ? given : card.kana) : reading)}</span>${alt || ''}`;
   } else {
     g.classList.remove('enter');
     void g.offsetWidth;
@@ -758,13 +757,25 @@ function answer(correct, given, timedOut = false) {
   if (card.gloss) $('#gloss').textContent = card.gloss;
   if (run.input === 'choice') markChoices(given);
   if (run.input === 'board') markBoard(given);
-  if (run.input === 'rows') markRowPicker(given);
+  if (run.input === 'rows' && !correct) markTap(given);
   if (S.speak) speak(card.kana);
 
   // A drawn miss waits for the model to draw itself.
   const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0) + (run.input === 'draw' ? totalTime(card.kana) * 1000 : 0);
   run.advanceAt = performance.now() + 250;
   run.advanceId = setTimeout(nextCard, hold);
+}
+
+// ぢ for "ji" counts, and shows how the usual kana is written: し ゛ = じ.
+function usualChip(card, given) {
+  const alt = given && BY_KANA.get(given);
+  if (!alt || alt.usual !== card.kana) return '';
+  const d = decompose(card.kana);
+  return `<span class="usual jp" aria-label="${esc(card.kana)}">${esc(d.root.kana)}${markSvg(d.mark)}${esc(d.small.join(''))}<i>=</i>${esc(card.kana)}</span>`;
+}
+
+function markSvg(mark) {
+  return mark ? `<svg><use href="#${mark === DAKUTEN ? 'i-dakuten' : 'i-handakuten'}"/></svg>` : '';
 }
 
 // A tap or key after a miss skips the rest of the reveal hold.
@@ -801,70 +812,99 @@ function checkTyped(v) {
   return isCorrect(card, v, { strict: S.strict });
 }
 
-// Pad input
+// ---- Tap pad -----------------------------------------------------------------
+// Read, Words and Find's Row, then kana share one pad, built the way kana are
+// written: a row, a kana in it, then ゛ / ゜, then a small kana. し is s, し;
+// しゃ is s, し, small, ゃ. Read and Words keys show the reading (shi), Find's
+// show the kana. The rules live in tappad.js.
+
+function buildPadReach(session) {
+  const deck = session.deck;
+  if (deck[0]?.word) return padReach(deck.flatMap(w => tokenize(w.kana).filter(t => t.item || t.gem).map(t => t.kana)));
+  const kana = deck.map(i => i.kana);
+  // Find: ぢ for "ji" counts, so it can be tapped out too.
+  if (run.mode === 'reverse') {
+    const inDeck = new Set(kana);
+    kana.push(...ITEMS.filter(i => i.usual && inDeck.has(i.usual)).map(i => i.kana));
+  }
+  return padReach(kana);
+}
+
+const findPad = () => run.input === 'rows';
+const wordPad = () => !!run.card?.word;
+const scriptOf = s => (/[゠-ヿ]/.test(s) ? 'k' : 'h');
+const isSokuon = s => toHiragana(s) === 'っ';
+
+function resetTap() {
+  run.tap = { row: null, staged: '', small: false };
+}
+
+function tileLabel(item) {
+  return findPad() ? item.kana : item.romaji.replace(/^x/, '');
+}
+
 function renderPadKeys() {
-  const L = run.layout;
-  const onsetsEl = $('#pad-onsets');
-  const nucEl = $('#pad-nuclei');
-  onsetsEl.innerHTML = '';
-  nucEl.innerHTML = '';
-  for (const o of L.onsets) {
-    if (o === '') continue; // bare vowels need no onset key
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pk' + (run.onset === o ? ' on' : '');
-    b.textContent = o === '' ? '·' : o === 'x' ? 'small' : o;
-    if (o === 'x') b.style.fontSize = '12px';
-    b.dataset.o = o;
-    b.addEventListener('click', () => padOnset(o));
-    onsetsEl.appendChild(b);
+  const R = run.reach;
+  const t = run.tap;
+  const script = scriptOf(run.card.kana);
+  const words = wordPad();
+  const jp = findPad() ? ' jp' : '';
+  const root = t.staged && decompose(t.staged).root;
+  let html = '<div class="tp-rows">';
+  for (const r of R.rows) {
+    html += `<button type="button" class="rk${t.row === r ? ' on' : ''}" data-row="${r}" aria-label="${r} row"><b class="jp">${padTiles(R, r, script)[0].kana}</b><span>${r}</span></button>`;
   }
-  const valid = L.valid.get(run.onset) || new Set();
-  const nuclei = L.nuclei;
-  const extras = L.words ? ['-', 'del'] : [];
-  nucEl.style.setProperty('--n', Math.min(nuclei.length + extras.length, coarse.matches ? 5 : 10));
-  for (const n of nuclei) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pk v';
-    b.disabled = !valid.has(n);
-    b.textContent = b.disabled ? n : syllable(run.onset, n);
-    b.addEventListener('click', () => padNucleus(n));
-    nucEl.appendChild(b);
+  html += '</div><div class="tp-keys">';
+  if (t.small) {
+    for (const s of padSmalls(R, script)) {
+      const ok = isSokuon(s) ? words : withPadSmall(R, t.staged, s);
+      html += `<button type="button" class="pk v sm${jp}" data-k="${s}"${ok ? '' : ' disabled'}>${esc(tileLabel(BY_KANA.get(s)))}</button>`;
+    }
+  } else if (t.row) {
+    for (const c of padTiles(R, t.row, script)) html += `<button type="button" class="pk v${jp}${c === root ? ' sel' : ''}" data-k="${c.kana}">${esc(tileLabel(c))}</button>`;
+  } else {
+    html += '<span class="pk v gap"></span>'.repeat(5);
   }
-  for (const x of extras) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'pk v fn';
-    b.innerHTML = x === 'del' ? '<svg><use href="#i-del"/></svg>' : '—';
-    b.setAttribute('aria-label', x === 'del' ? 'Delete' : 'Long vowel');
-    b.addEventListener('click', () => {
-      if (x === 'del') padDelete();
-      else if (!skipHold() && !run.locked) padAppend('-');
-    });
-    nucEl.appendChild(b);
+  html += '</div><div class="tp-fn">';
+  for (const m of [DAKUTEN, HANDAKUTEN]) {
+    if (R.marks.has(m)) html += `<button type="button" class="pk fn mk" data-mark="${m}" aria-label="${m}"${withPadMark(R, t.staged, m) ? '' : ' disabled'}>${markSvg(m)}</button>`;
   }
+  if (R.smalls.size) {
+    const any = t.small || padSmalls(R, script).some(s => (isSokuon(s) ? words : withPadSmall(R, t.staged, s)));
+    html += `<button type="button" class="pk fn sm${t.small ? ' on' : ''}" data-small${any ? '' : ' disabled'}>small</button>`;
+  }
+  if (R.marks.size || R.smalls.size) html += `<button type="button" class="pk fn ent" data-enter${t.staged ? '' : ' disabled'}>Enter</button>`;
+  if (words) html += '<button type="button" class="pk fn" data-long aria-label="Long vowel">—</button><button type="button" class="pk fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
+  $('#pad-keys').innerHTML = `${html}</div>`;
   renderPadRead();
 }
 
-function syllable(onset, nucleus) {
-  return onset + nucleus;
-}
-
-function padOnset(o) {
-  if (skipHold() || run.locked) return;
-  run.onset = run.onset === o ? '' : o;
+// A kana waits for a mark, a small kana, Enter or a second tap only while
+// one of those could still change it; otherwise it goes straight in.
+function padStage(str) {
+  const t = run.tap;
+  t.staged = str;
+  t.small = false;
+  if (wordPad() && wordCorrect(run.card.kana, run.buffer + BY_KANA.get(str).romaji)) return padSend();
+  if (!padWaits(run.reach, str)) return padSend();
   renderPadKeys();
 }
 
-function padNucleus(n) {
-  if (skipHold() || run.locked) return;
-  const s = syllable(run.onset, n);
-  run.onset = '';
-  if (run.card.word) return padAppend(s);
-  run.buffer = s;
+function padSend() {
+  const item = BY_KANA.get(run.tap.staged);
+  run.tap.staged = '';
+  run.tap.small = false;
+  // ぢ and じ both read "ji": either counts for the prompt "ji".
+  if (findPad()) return answer(item.id === run.card.id || item.romaji === run.card.romaji, item.kana);
+  if (wordPad()) return padAppend(item.romaji);
+  run.buffer = item.romaji;
   renderPadRead();
-  answer(isCorrect(run.card, s, { strict: false }), s);
+  answer(isCorrect(run.card, item.romaji, { strict: false }), item.romaji);
+}
+
+// Words: a staged kana joins the word once the next one starts.
+function padCommit() {
+  if (run.tap.staged) padSend();
 }
 
 function padAppend(s) {
@@ -877,15 +917,87 @@ function padAppend(s) {
 
 function padDelete() {
   if (run.locked) return;
-  if (run.onset) run.onset = '';
-  else run.buffer = run.buffer.replace(/(xtsu|[^aeiou-]*[aeiou]|n|-)$/, '');
+  const t = run.tap;
+  if (t.staged || t.small) {
+    t.staged = '';
+    t.small = false;
+  } else {
+    run.buffer = run.buffer.replace(/(xtsu|[^aeiou-]*[aeiou]|n|-)$/, '');
+  }
   renderPadKeys();
 }
 
 function renderPadRead() {
   const r = $('#pad-read');
-  if (!r) return;
-  r.innerHTML = `<b>${esc(run.buffer)}</b>${esc(run.onset)}`;
+  const staged = run.tap.staged;
+  if (findPad()) r.innerHTML = `<span class="jp">${esc(staged)}</span>`;
+  else r.innerHTML = `<b>${esc(run.buffer)}</b>${esc(staged ? BY_KANA.get(staged).romaji : '')}`;
+}
+
+$('#pad').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  if (skipHold() || run.locked) return;
+  const t = run.tap;
+  const R = run.reach;
+  const d = b.dataset;
+  if (d.row) {
+    if (wordPad()) padCommit();
+    else t.staged = '';
+    if (run.locked) return;
+    t.row = d.row;
+    t.small = false;
+    return renderPadKeys();
+  }
+  if (d.k) {
+    if (t.small) {
+      if (isSokuon(d.k)) {
+        padCommit();
+        if (run.locked) return;
+        t.small = false;
+        return padAppend('xtsu');
+      }
+      const next = withPadSmall(R, t.staged, d.k);
+      if (!next) return;
+      t.staged = next;
+      return padSend();
+    }
+    if (d.k === t.staged) return padSend();
+    if (wordPad()) padCommit();
+    if (run.locked) return;
+    return padStage(d.k);
+  }
+  if (d.mark) {
+    const next = withPadMark(R, t.staged, d.mark);
+    return next && padStage(next);
+  }
+  if (d.small !== undefined) {
+    t.small = !t.small;
+    return renderPadKeys();
+  }
+  if (d.enter !== undefined) return t.staged && padSend();
+  if (d.long !== undefined) {
+    padCommit();
+    return run.locked || padAppend('-');
+  }
+  if (d.del !== undefined) return padDelete();
+});
+
+// A miss in Find opens the answer's row: its kana, mark and small key filled,
+// the ones given outlined.
+function markTap(given) {
+  const want = decompose(run.card.kana);
+  const got = given && BY_KANA.get(given) ? decompose(given) : null;
+  run.tap = { row: want.row, staged: '', small: false };
+  renderPadKeys();
+  const flag = (sel, right, wrong) => $$(sel).forEach(b => {
+    if (right(b)) b.classList.add('right');
+    else if (got && wrong(b)) b.classList.add('wrong');
+  });
+  flag('#pad .rk', b => b.dataset.row === want.row, b => b.dataset.row === got.row);
+  flag('#pad [data-k]', b => b.dataset.k === want.root.kana, b => b.dataset.k === got.root?.kana);
+  flag('#pad [data-mark]', b => b.dataset.mark === want.mark, b => b.dataset.mark === got.mark);
+  flag('#pad [data-small]', () => want.small.length > 0, () => got.small.length > 0);
 }
 
 // Choices
@@ -952,100 +1064,18 @@ function renderBoard(card) {
   const tabs = groups.length > 1
     ? `<div class="btabs seg">${groups.map(g => `<button type="button" data-g="${g}" class="${g === tab ? 'on' : ''}">${esc(GROUPS.find(x => x.id === g).label)}</button>`).join('')}</div>`
     : '';
-  el.classList.remove('rowpick');
   el.innerHTML = `${tabs}${boardGroupHtml(card.script, tab)}`;
-}
-
-// Row, then kana: first tap picks the row, the second picks the kana in it.
-// Voiced rows have no keys of their own: べ is the h- row, へ, then ゛.
-function rowPickerRows(card) {
-  const rows = boardGroups(card).flatMap(g => groupRows(card.script, g));
-  return [...new Set(rows.map(r => (MARKED_ROWS[r] ? MARKED_ROWS[r][0] : r)))];
-}
-
-// Marks the root row can take, limited to the voiced rows in play.
-function rowMarks(card, rowId) {
-  const inPlay = new Set(boardGroups(card).flatMap(g => groupRows(card.script, g)));
-  return [DAKUTEN, HANDAKUTEN].filter(m => Object.entries(MARKED_ROWS).some(([r, [root, mark]]) => root === rowId && mark === m && inPlay.has(r)));
-}
-
-function renderRowPicker(card) {
-  const el = $('#board');
-  el.classList.add('rowpick');
-  if (!run.rowPick) {
-    let html = '<div class="rp-rows">';
-    let lastGroup = null;
-    for (const rowId of rowPickerRows(card)) {
-      const g = ROW_META.get(rowId).group;
-      if (lastGroup && g !== lastGroup) html += '<i class="rp-break"></i>';
-      lastGroup = g;
-      const first = rowCells(rowId, card.script).find(Boolean);
-      html += `<button type="button" class="rp-row" data-row="${esc(rowId)}"><b class="jp">${first.kana}</b><span>${esc(ROW_META.get(rowId).label)}</span></button>`;
-    }
-    el.innerHTML = `${html}</div>`;
-    return;
-  }
-  const cells = rowCells(run.rowPick, card.script).filter(Boolean);
-  const marks = rowMarks(card, run.rowPick);
-  const off = run.rowStage ? '' : ' disabled';
-  const markBar = marks.length
-    ? `<div class="rp-marks" style="--n:${marks.length + 1}">${marks.map(m => `<button type="button" class="rp-mark" data-mark="${m}" aria-label="${m}"${off}><svg><use href="#${m === DAKUTEN ? 'i-dakuten' : 'i-handakuten'}"/></svg></button>`).join('')}<button type="button" class="rp-enter" data-enter${off}>Enter</button></div>`
-    : '';
-  el.innerHTML = `<div class="rp-kana" style="--n:${cells.length}">${cells.map(c => `<button type="button" class="bk${c.id === run.rowStage ? ' sel' : ''}" data-id="${esc(c.id)}">${c.kana}</button>`).join('')}</div>
-    ${markBar}<button type="button" class="rp-back" data-back><svg><use href="#i-back"/></svg><span>${esc(ROW_META.get(run.rowPick).label)} row</span></button>`;
-}
-
-// ぢ and じ both read "ji": either counts for the prompt "ji".
-function answerRowKana(item) {
-  run.rowStage = null;
-  answer(item.id === run.card.id || item.romaji === run.card.romaji, item.kana);
-}
-
-function markRowPicker(given) {
-  const card = run.card;
-  const want = markRoot(card);
-  const got = given && BY_KANA.get(given) ? markRoot(BY_KANA.get(given)) : null;
-  run.rowPick = want.root.row;
-  run.rowStage = null;
-  renderRowPicker(card);
-  $$('#board .bk[data-id]').forEach(b => {
-    if (b.dataset.id === want.root.id) b.classList.add('right');
-    else if (got && b.dataset.id === got.root.id) b.classList.add('wrong');
-  });
-  $$('#board .rp-mark').forEach(b => {
-    if (b.dataset.mark === want.mark) b.classList.add('right');
-    else if (got && b.dataset.mark === got.mark) b.classList.add('wrong');
-  });
 }
 
 $('#board').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.row || b.dataset.back !== undefined) {
-    if (run.locked) return;
-    run.rowPick = b.dataset.row || null;
-    run.rowStage = null;
-    return renderRowPicker(run.card);
-  }
   if (b.dataset.g) {
     if (run.locked) return;
     run.boardTab = b.dataset.g;
     return renderBoard(run.card);
   }
   if (skipHold() || run.locked) return;
-  if (run.input === 'rows') {
-    const staged = run.rowStage && BY_ID.get(run.rowStage);
-    if (b.dataset.mark && staged) return answerRowKana(withMark(staged, b.dataset.mark));
-    if (b.dataset.enter !== undefined && staged) return answerRowKana(staged);
-    if (!b.dataset.id) return;
-    const item = BY_ID.get(b.dataset.id);
-    // A kana that can take a mark waits for one; tapping it again, or Enter, sends it plain.
-    if (rowMarks(run.card, run.rowPick).length && item.id !== run.rowStage) {
-      run.rowStage = item.id;
-      return renderRowPicker(run.card);
-    }
-    return answerRowKana(item);
-  }
   if (!b.dataset.id) return;
   const item = BY_ID.get(b.dataset.id);
   // ぢ and じ both read "ji": either counts for the prompt "ji".
@@ -1122,9 +1152,9 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     return answer(false, null);
   }
-  if (run.input === 'rows' && e.key === 'Enter' && run.rowStage) {
+  if ((run.input === 'rows' || run.input === 'pad') && e.key === 'Enter' && run.tap.staged) {
     e.preventDefault();
-    return answerRowKana(BY_ID.get(run.rowStage));
+    return padSend();
   }
   if (run.input === 'choice' && /^[1-4]$/.test(e.key)) {
     e.preventDefault();
@@ -1133,8 +1163,10 @@ document.addEventListener('keydown', e => {
   if (run.input === 'pad' && !e.metaKey && !e.ctrlKey) {
     // Physical keys still work with the pad showing.
     if (/^[a-z'-]$/i.test(e.key)) {
+      if (run.card.word) padCommit();
+      if (run.locked) return;
+      resetTap();
       run.buffer += e.key.toLowerCase();
-      run.onset = '';
       const ok = run.card.word ? wordCorrect(run.card.kana, run.buffer) : isCorrect(run.card, run.buffer, { strict: S.strict });
       if (ok) return answer(true, run.buffer);
       renderPadRead();
@@ -1198,7 +1230,7 @@ function showSpellCard(card) {
   sp.script = sp.tag === 'hidden' ? 'h' : card.script;
   sp.chunks = [];
   sp.picked = [];
-  sp.onset = '';
+  sp.row = 'a';
   sp.small = false;
 
   const tagEl = $('#sp-tag-run');
@@ -1229,7 +1261,7 @@ function showSpellCard(card) {
   } else if (run.input === 'draw') {
     // One box per kana; same-length spellings also count (ピッツァ, ピザ do not share boxes).
     const accept = card.alts.filter(a => [...a].length === [...card.kana].length);
-    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', accept });
+    runWriter.load({ text: card.kana, stage: 'recall', strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept });
   } else {
     buildTiles(card);
     renderTiles();
@@ -1324,7 +1356,7 @@ function spellDelete() {
   if (run.locked) return;
   const sp = run.sp;
   if (run.input === 'tiles') sp.picked.pop();
-  else if (sp.onset || sp.small) { sp.onset = ''; sp.small = false; }
+  else if (sp.small) sp.small = false;
   else {
     // Drop whole kana, not single letters: remove chunks until the kana shrinks.
     const before = convert(sp.chunks.join(''), sp.script).kana;
@@ -1340,34 +1372,30 @@ function spellMark(mark) {
   const next = addMark(spellSettled(), mark);
   if (!next) return;
   run.sp.chunks = [...toHiragana(next)];
-  run.sp.onset = '';
   run.sp.small = false;
   renderKpad();
   spellChanged();
 }
 
-// Kana pad: consonant, then a vowel key that already shows the kana it writes.
-// Voiced kana have no consonant keys: write the root kana, then ゛ or ゜.
+// Kana pad: a row, then its kana, as the chart has them. Voiced kana take ゛ or
+// ゜ after the root kana, yoon and loanword sounds a small kana: じゃ is s, し,
+// ゛, small, ゃ.
 function renderKpad() {
   const sp = run.sp;
   const el = $('#kpad');
-  const shown = h => (sp.script === 'k' ? toKatakana(h) : h);
-  let html = '<div class="kp-on">';
-  for (const o of PAD_ONSETS) html += `<button type="button" class="pk${sp.onset === o ? ' on' : ''}" data-o="${o}">${o}</button>`;
-  html += `<button type="button" class="pk sm${sp.small ? ' on' : ''}" data-small>small</button></div><div class="kp-nu">`;
-  for (const n of [...PAD_NUCLEI, 'n']) {
-    // Keys write kana straight from the chart; the label is its reading (し shi, ち chi).
-    const h = n === 'n' ? (sp.onset || sp.small ? null : 'ん') : padKana(sp.onset, n, sp.small);
-    const reading = h ? BY_KANA.get(h).romaji : n === 'n' ? 'n' : (sp.small ? 'x' : sp.onset) + n;
-    html += `<button type="button" class="pk v" data-r="${h || ''}"${h ? '' : ' disabled'}><b class="jp">${h ? shown(h) : ''}</b><span>${esc(reading)}</span></button>`;
-  }
+  let html = '<div class="tp-rows">';
+  for (const r of PAD_ROWS) html += `<button type="button" class="rk${sp.row === r ? ' on' : ''}" data-row="${r}" aria-label="${r} row"><b class="jp">${padCells(r, sp.script)[0].kana}</b><span>${r}</span></button>`;
+  html += '</div><div class="tp-keys">';
+  const keys = sp.small ? SMALL_KANA[sp.script].filter(s => toHiragana(s) !== 'っ') : padCells(sp.row, sp.script).map(i => i.kana);
+  for (const k of keys) html += `<button type="button" class="pk v jp${sp.small ? ' sm' : ''}" data-r="${toHiragana(k)}">${k}</button>`;
   html += '</div><div class="kp-fn">';
   html += '<button type="button" class="pk fn jp" data-r="-">ー</button>';
   html += `<button type="button" class="pk fn jp" data-r="xtsu">${sp.script === 'k' ? 'ッ' : 'っ'}</button>`;
   const written = spellSettled();
-  for (const [m, icon] of [[DAKUTEN, 'i-dakuten'], [HANDAKUTEN, 'i-handakuten']]) {
-    html += `<button type="button" class="pk fn mk" data-mark="${m}" aria-label="${m}"${addMark(written, m) ? '' : ' disabled'}><svg><use href="#${icon}"/></svg></button>`;
+  for (const m of [DAKUTEN, HANDAKUTEN]) {
+    html += `<button type="button" class="pk fn mk" data-mark="${m}" aria-label="${m}"${addMark(written, m) ? '' : ' disabled'}>${markSvg(m)}</button>`;
   }
+  html += `<button type="button" class="pk fn sm${sp.small ? ' on' : ''}" data-small>small</button>`;
   if (sp.tag === 'hidden') html += `<button type="button" class="pk fn jp tog" data-tog aria-label="Switch script">${sp.script === 'h' ? '<b>ひ</b>/カ' : 'ひ/<b>カ</b>'}</button>`;
   html += '<button type="button" class="pk fn" data-del aria-label="Delete"><svg><use href="#i-del"/></svg></button>';
   html += '<button type="button" class="pk fn ok" data-ok>OK</button></div>';
@@ -1379,15 +1407,14 @@ $('#kpad').addEventListener('click', e => {
   if (!b || b.disabled) return;
   if (skipHold() || run.locked) return;
   const sp = run.sp;
-  if (b.dataset.o !== undefined) { sp.onset = sp.onset === b.dataset.o ? '' : b.dataset.o; sp.small = false; return renderKpad(); }
-  if (b.dataset.small !== undefined) { sp.small = !sp.small; sp.onset = ''; return renderKpad(); }
+  if (b.dataset.row) { sp.row = b.dataset.row; sp.small = false; return renderKpad(); }
+  if (b.dataset.small !== undefined) { sp.small = !sp.small; return renderKpad(); }
   if (b.dataset.tog !== undefined) return toggleScript();
   if (b.dataset.mark) return spellMark(b.dataset.mark);
   if (b.dataset.del !== undefined) return spellDelete();
   if (b.dataset.ok !== undefined) return spellSubmit();
   if (b.dataset.r) {
     sp.chunks.push(b.dataset.r);
-    sp.onset = '';
     sp.small = false;
     renderKpad();
     spellChanged();
@@ -1565,7 +1592,7 @@ function showWriteCard(card) {
   $('#answer').innerHTML = '';
   $('#answer').className = 'answer';
   $('#gloss').textContent = '';
-  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', accept: writeAccepts(card, p.kind) });
+  runWriter.load({ text: card.kana, stage: run.wstage, strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept: writeAccepts(card, p.kind) });
   run.shownAt = performance.now();
   if (run.timer) {
     run.deadline = run.shownAt + run.timer * 1000 * Math.max(1.5, strokeList(card.kana).length * 0.6);
@@ -1612,7 +1639,8 @@ function answerWrite(res, timedOut = false) {
   ans.className = 'answer sp-ans';
   if (correct) {
     g.classList.add('ok');
-    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(card.kana)}</span><span>${esc(card.romaji)}</span></div>`;
+    const alt = usualChip(card, res.given);
+    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(alt ? res.given : card.kana)}</span><span>${esc(card.romaji)}</span>${alt || ''}</div>`;
   } else {
     g.classList.remove('enter');
     void g.offsetWidth;
@@ -1638,7 +1666,7 @@ function drawDone(res) {
   const given = (res.given || '').replace(/\?/g, '');
   if (run.mode === 'spell') return answerSpell(given, false, res);
   run.drawRes = res;
-  answer(res.correct, res.correct ? run.card.kana : given);
+  answer(res.correct, res.correct && !usualChip(run.card, given) ? run.card.kana : given);
 }
 
 // Drawing in Find and Spell: slips also land in each kana's writing record
@@ -1934,7 +1962,7 @@ function openPractice(item, stage = 'trace') {
     </div>
     <div class="practice-prompt"><span>${esc(item.romaji)}</span></div>
     <div id="p-writer"></div>`;
-  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape' });
+  const again = () => sheetWriter.load({ text: item.kana, stage, strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth });
   sheetWriter = createWriter(body.querySelector('#p-writer'), {
     onLockedTap: again,
     onDone: res => {
@@ -1992,6 +2020,8 @@ function openSettings() {
       <div class="set-row"><span>Vibrate on miss</span>${switchHtml('s-hap', S.haptics)}</div>
       <div class="set-row"><span>Hepburn only <small class="lbl">no si, tu, hu</small></span>${switchHtml('s-strict', S.strict)}</div>
       <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
+      <div class="set-row"><span>Shape check</span>${segHtml('s-check', [['loose', 'Loose'], ['normal', 'Normal'], ['tight', 'Tight']], S.drawCheck)}</div>
+      <div class="set-row"><span>Ink smoothing</span>${segHtml('s-smooth', [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong']], S.inkSmooth)}</div>
       <div class="set-row"><span>Stroke data</span><a class="credit" href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG, CC BY-SA 3.0</a></div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
@@ -2012,6 +2042,8 @@ function openSettings() {
   bindS('s-adv', 'autoAdvance', Number);
   bindS('s-goal', 'goal', Number, renderToday);
   bindS('s-order', 'drawOrder', String);
+  bindS('s-check', 'drawCheck', String);
+  bindS('s-smooth', 'inkSmooth', String);
   const bindSwitch = (id, key) => {
     const el = body.querySelector(`#${id}`);
     el.addEventListener('click', () => {

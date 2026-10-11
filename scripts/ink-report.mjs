@@ -32,6 +32,15 @@ for (const m of base.misses) {
 console.log('\nMost common misses:');
 for (const [k, n] of Object.entries(misread).sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log(`  ${String(n).padStart(3)}  ${k}`);
 
+// The settings learners can change: Shape check, and ink smoothing (needs
+// samples recorded with times).
+const timed = samples.some(s => s.s[0] && s.s[0][0] && s.s[0][0][2] !== undefined);
+console.log(`\nShape check x ink smoothing${timed ? '' : ' (no times recorded: smoothing has no effect)'}:`);
+for (const level of ['tight', 'normal', 'loose']) {
+  const row = ['off', 'light', 'strong'].map(smooth => `${smooth}: ${pct(score(samples, { level, smooth }).rate)}`);
+  console.log(`  ${level.padEnd(7)} ${row.join('   ')}`);
+}
+
 // One threshold at a time; the rest stay as they are.
 const SWEEP = {
   accept: [0.16, 0.18, 0.2, 0.22, 0.25, 0.28],

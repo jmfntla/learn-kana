@@ -21,7 +21,7 @@ Japanese spelling, plus reference sources for the odd characters.
 | ...except words that historically had ほ/を: お | おおきい, とおい, こおり, おおかみ | Spell words |
 | E-row long vowel is usually い | せんせい, とけい, えいが (ねえさん, ええ take え) | Spell words; prompt romaji `sensei` |
 | Particles keep old spellings: は (wa), へ (e), を (o) | こんにちは, 本を読む | を accepts `o` and `wo` |
-| ぢ / づ only in rendaku and repeated sounds | はなぢ, みかづき, ちぢむ, つづく | Base dakuten rows; ji / zu accepted |
+| ぢ / づ only in rendaku and repeated sounds | はなぢ, みかづき, ちぢむ, つづく | Dakuten rows; drilled only with the kana as the prompt. "ji" / "zu" mean じ / ず; ぢ for "ji" counts, with a し ゛ = じ chip |
 | ゐ / ゑ dropped in the 1946 reform | (names only: ヱビス) | "Obsolete" group, off by default, reads i / e |
 
 **Small hiragana vowels** (ぁぃぅぇぉ) exist but are not standard spelling. They

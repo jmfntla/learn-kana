@@ -29,6 +29,12 @@ export function buildPool(selection) {
   return ITEMS.filter(i => selection[i.script] && selection[i.script].has(i.row));
 }
 
+// A reading as the prompt ("ji", or heard) means the usual kana: じ, not ぢ.
+// Kana with a usual twin are left to drills that show the kana itself.
+export function readingPool(pool) {
+  return pool.filter(i => !i.usual);
+}
+
 // ---- Mastery ---------------------------------------------------------------
 // Leitner-style boxes 0..5. A fast correct answer promotes, a slow one holds,
 // a miss drops two boxes so one slip does not wipe out a well-known kana.
