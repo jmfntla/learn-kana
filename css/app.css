@@ -328,6 +328,10 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .answer .snd { width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; color: var(--muted); }
 .answer .snd:hover { color: var(--ink); background: var(--raise); }
 .answer .snd svg { width: 16px; height: 16px; }
+/* ぢ for "ji": the usual way, し ゛ = じ. Monochrome, since the answer counts. */
+.usual { display: inline-flex; align-items: center; gap: 2px; padding: 3px 12px; border: 1px solid var(--line-2); border-radius: 99px; font-family: var(--kana); font-size: 17px; font-weight: 700; color: var(--ink-2); }
+.usual svg { width: 15px; height: 15px; margin: -6px 0 0 -3px; }
+.usual i { font-style: normal; font-family: var(--mono); font-weight: 400; font-size: 13px; color: var(--muted); margin: 0 6px; }
 .gloss { min-height: 20px; font-size: 14px; color: var(--muted); }
 
 .input-zone { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) 10px; display: grid; }

@@ -15,6 +15,18 @@ test('Hepburn and common alternates are accepted', () => {
   assert.ok(!isCorrect(k('さ'), 'shi'));
 });
 
+test('di and du belong to ぢ and づ, not じ and ず', () => {
+  assert.ok(isCorrect(k('ぢ'), 'di'));
+  assert.ok(isCorrect(k('ぢ'), 'ji'));
+  assert.ok(isCorrect(k('づ'), 'du'));
+  assert.ok(isCorrect(k('ぢゃ'), 'dya'));
+  assert.ok(!isCorrect(k('じ'), 'di'));
+  assert.ok(!isCorrect(k('ず'), 'du'));
+  assert.ok(!isCorrect(k('ジ'), 'di'));
+  assert.ok(!isCorrect(k('じゃ'), 'dya'));
+  assert.ok(isCorrect(k('じ'), 'zi'));
+});
+
 test('strict mode only takes Hepburn', () => {
   assert.ok(!isCorrect(k('し'), 'si', { strict: true }));
   assert.ok(isCorrect(k('し'), 'shi', { strict: true }));

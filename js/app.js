@@ -1,6 +1,6 @@
-import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark } from './data.js';
+import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, MARKED_ROWS, DAKUTEN, HANDAKUTEN, markRoot, withMark, decompose } from './data.js';
 import { isCorrect, guessItem, padLayout, wordCorrect, wordPrefix, tokenize } from './romaji.js';
-import { buildPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
+import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
 import * as store from './store.js';
 import { speak, primeVoices, canSpeak } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
@@ -539,6 +539,14 @@ function startRun(over = {}) {
     toast('Pick at least one row.');
     return;
   }
+  // "ji" means じ: ぢ and its kin only come up when the kana is the prompt.
+  if (mode === 'reverse' || (mode === 'write' && S.writePrompt !== 'twin')) {
+    cfg.pool = readingPool(cfg.pool);
+    if (!cfg.pool.length) {
+      toast('ぢ and づ rows drill in Read or Twin.');
+      return;
+    }
+  }
   let session;
   try {
     session = createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
@@ -738,7 +746,8 @@ function answer(correct, given, timedOut = false) {
   const reading = card.romaji;
   if (correct) {
     g.classList.add('ok');
-    ans.innerHTML = `<span>${esc(run.mode === 'reverse' ? card.kana : reading)}</span>`;
+    const alt = run.mode === 'reverse' && usualChip(card, given);
+    ans.innerHTML = `<span>${esc(run.mode === 'reverse' ? (alt ? given : card.kana) : reading)}</span>${alt || ''}`;
   } else {
     g.classList.remove('enter');
     void g.offsetWidth;
@@ -768,6 +777,18 @@ function answer(correct, given, timedOut = false) {
   const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0) + (run.input === 'draw' ? totalTime(card.kana) * 1000 : 0);
   run.advanceAt = performance.now() + 250;
   run.advanceId = setTimeout(nextCard, hold);
+}
+
+// ぢ for "ji" counts, and shows how the usual kana is written: し ゛ = じ.
+function usualChip(card, given) {
+  const alt = given && BY_KANA.get(given);
+  if (!alt || alt.usual !== card.kana) return '';
+  const d = decompose(card.kana);
+  return `<span class="usual jp" aria-label="${esc(card.kana)}">${esc(d.root.kana)}${markSvg(d.mark)}${esc(d.small.join(''))}<i>=</i>${esc(card.kana)}</span>`;
+}
+
+function markSvg(mark) {
+  return mark ? `<svg><use href="#${mark === DAKUTEN ? 'i-dakuten' : 'i-handakuten'}"/></svg>` : '';
 }
 
 // A tap or key after a miss skips the rest of the reveal hold.
@@ -1615,7 +1636,8 @@ function answerWrite(res, timedOut = false) {
   ans.className = 'answer sp-ans';
   if (correct) {
     g.classList.add('ok');
-    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(card.kana)}</span><span>${esc(card.romaji)}</span></div>`;
+    const alt = usualChip(card, res.given);
+    ans.innerHTML = `<div class="w-line"><span class="w-key jp">${esc(alt ? res.given : card.kana)}</span><span>${esc(card.romaji)}</span>${alt || ''}</div>`;
   } else {
     g.classList.remove('enter');
     void g.offsetWidth;
@@ -1641,7 +1663,7 @@ function drawDone(res) {
   const given = (res.given || '').replace(/\?/g, '');
   if (run.mode === 'spell') return answerSpell(given, false, res);
   run.drawRes = res;
-  answer(res.correct, res.correct ? run.card.kana : given);
+  answer(res.correct, res.correct && !usualChip(run.card, given) ? run.card.kana : given);
 }
 
 // Drawing in Find and Spell: slips also land in each kana's writing record
