@@ -12,7 +12,7 @@ import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
 import { strokeSvg, strokeFrames, strokeList, totalTime, guideSvg } from './stroke-svg.js';
-import { createWriter } from './ink.js';
+import { createWriter, BOX_SIZES } from './ink.js';
 import { curvePath } from './smoothing.js';
 import { searchChart, searchRow } from './search.js';
 
@@ -35,6 +35,7 @@ function applyTheme() {
   if (S.theme === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', S.theme);
   root.setAttribute('data-font', S.font);
+  root.setAttribute('data-box', S.boxSize);
 }
 
 function effectiveDark() {
@@ -276,6 +277,7 @@ function bindSeg(id, key, parse = v => v) {
     if (key === 'input' && S.mode === 'spell') S.spellInput = b.dataset.v === 'choice' ? 'tiles' : b.dataset.v;
     else if (key === 'input' && S.mode === 'reverse') S.reverseInput = { type: 'board', pad: 'rows', choice: 'pick', draw: 'draw' }[b.dataset.v];
     else S[key] = parse(b.dataset.v);
+    if (key === 'boxSize') applyTheme();
     store.save();
     if (key === 'mode') renderDrill();
     else renderLaunch();
@@ -323,6 +325,10 @@ bindSeg('opt-stage', 'writeStage');
 bindSeg('opt-prompt', 'writePrompt');
 bindSeg('opt-draworder', 'drawOrder');
 bindSeg('opt-drawcheck', 'drawCheck');
+bindSeg('opt-box', 'boxSize');
+
+// Writing box sizes as growing squares, for Settings and the setup.
+const BOX_OPTS = BOX_SIZES.map((v, i) => [v, `<i class="bx" style="--s:${12 + i * 3}px"></i>`, '', ['Small', 'Medium', 'Large', 'Extra large'][i]]);
 
 function markSeg(id, value) {
   $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === String(value)));
@@ -376,6 +382,8 @@ function renderLaunch() {
   markSeg('opt-guide', S.sheetGuide);
   $('#field-draworder').hidden = !write && !sheet && effectiveInput() !== 'draw';
   $('#field-drawcheck').hidden = $('#field-draworder').hidden;
+  $('#field-box').hidden = $('#field-draworder').hidden;
+  markSeg('opt-box', S.boxSize);
   markSeg('opt-drawcheck', S.drawCheck);
   markSeg('opt-stage', S.writeStage);
   markSeg('opt-prompt', S.writePrompt);
@@ -2280,7 +2288,7 @@ $$('#sheet [data-close]').forEach(el => el.addEventListener('click', closeSheet)
 // ---- Settings --------------------------------------------------------------
 
 function segHtml(id, opts, value) {
-  return `<div class="seg" id="${id}">${opts.map(([v, l, cls]) => `<button type="button" data-v="${v}" class="${String(v) === String(value) ? 'on' : ''} ${cls || ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="seg" id="${id}">${opts.map(([v, l, cls, aria]) => `<button type="button" data-v="${v}" class="${String(v) === String(value) ? 'on' : ''} ${cls || ''}"${aria ? ` aria-label="${aria}"` : ''}>${l}</button>`).join('')}</div>`;
 }
 function switchHtml(id, on) {
   return `<button type="button" class="switch" id="${id}" role="switch" aria-checked="${on}"></button>`;
@@ -2314,6 +2322,7 @@ function openSettings() {
       <div class="set-row"><span>Hepburn only <small class="lbl">no si, tu, hu</small></span>${switchHtml('s-strict', S.strict)}</div>
       <div class="set-row"><span>Stroke order</span>${segHtml('s-order', [['strict', 'Strict'], ['shape', 'Shape only']], S.drawOrder)}</div>
       <div class="set-row"><span>Shape check</span>${segHtml('s-check', [['loose', 'Loose'], ['normal', 'Normal'], ['tight', 'Tight']], S.drawCheck)}</div>
+      <div class="set-row"><span>Writing box</span>${segHtml('s-box', BOX_OPTS, S.boxSize)}</div>
       <div class="set-row"><span>Ink smoothing</span>${segHtml('s-smooth', [['off', 'Off'], ['light', 'Light'], ['strong', 'Strong']], S.inkSmooth)}</div>
       <div class="set-row"><span>Progress</span>
         <div class="data-btns">
@@ -2337,6 +2346,7 @@ function openSettings() {
   bindS('s-order', 'drawOrder', String);
   bindS('s-check', 'drawCheck', String);
   bindS('s-smooth', 'inkSmooth', String);
+  bindS('s-box', 'boxSize', String, () => { applyTheme(); markSeg('opt-box', S.boxSize); });
   const bindSwitch = (id, key) => {
     const el = body.querySelector(`#${id}`);
     el.addEventListener('click', () => {

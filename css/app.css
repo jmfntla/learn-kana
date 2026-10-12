@@ -82,7 +82,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 a { color: inherit; }
 svg { width: 20px; height: 20px; flex: none; }
 kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--muted); line-height: 1; }
-.jp { font-family: var(--jp); }
+/* Kana everywhere follow the chosen face (Settings, Kana face). */
+.jp { font-family: var(--kana); }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* ---- Top bar ---------------------------------------------------------- */
@@ -1049,3 +1050,17 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .sh-cell.miss .w-ink path { stroke: var(--seal); }
 .run.sheeting #wpad { --wbox: min(78vw, 36vh, 340px); }
 .run.sheeting .answer { min-height: 24px; }
+
+/* ---- Writing box size ------------------------------------------------------
+   One setting (Settings, or Box in the setup of drills that write) scales
+   every box. --wbox is each place's default size; --wsize scales it, never past
+   the space there is. */
+.writer { --wsize: 1; }
+:root[data-box="s"] .writer { --wsize: .72; }
+:root[data-box="l"] .writer { --wsize: 1.12; }
+:root[data-box="xl"] .writer { --wsize: 1.4; }
+.w-box, .w-keys, .w-cells { width: min(100%, calc(var(--wbox, 340px) * var(--wsize))); }
+/* The keys stay thumb-sized even when the box is small. */
+.w-keys { min-width: min(100%, 250px); }
+.bx { display: block; width: var(--s); height: var(--s); border: 1.5px solid currentColor; border-radius: 3px; }
+#s-box button, #opt-box button { min-height: 36px; }

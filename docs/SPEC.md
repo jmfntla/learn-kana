@@ -176,6 +176,7 @@ Rows, seconds, cards and order work as in Read and Find. Seconds stretch with th
 * Not graded: stroke endings (とめ, はね, はらい), which way ゜ goes round, which ゛ tick comes first.
 * Shape only: order and direction slips still show and are counted, but the card is right.
 * Shape check sets how far a drawing may stray before it is not the kana (also in Settings; it applies to Draw in Find and Spell too). Loose is for writers who find Normal harsh: on very messy synthetic writing it accepts 96% against Normal's 88%, and still tells lookalikes apart (ぬ/め, シ/ツ, ソ/ン); only the closest pairs (わ/れ) blur. Tight asks for writing close to the model. Small kana are judged the same at every level.
+* Box size (Settings, Writing box; and Box in the setup of Write, Worksheet, and Find or Spell answered with Draw): S, M, L, XL, M by default, remembered on the device. It scales every writing box (runs and the chart's practice) for people who write small or large; small kana are still judged against the box, so the size that fits your writing keeps that fair. The box never grows past the screen's width, so on a phone L and XL sit close. There is no size key in the box itself: it was too easy to hit mid-run.
 * Ink smoothing (Settings: Off, Light, Strong; Light by default) steadies the line as it is drawn with a speed-adaptive filter (the 1€ filter): a slow pen is smoothed, a fast one hardly, and the ink always reaches the pen tip. Strokes start and end exactly where the pen did. Grading sees the smoothed strokes; the recorder keeps them raw, with times.
 
 A miss shows your strokes, slips in seal red and numbered in the order drawn, a red dot where a backwards stroke should start, then the model draws itself. Results show the run's slips by type, each with a drill (Recall, the kana that slipped most). Stats has a Writing mistakes bar.
@@ -221,7 +222,8 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | Stroke order: the kana draws itself, numbered, plus a frame per stroke; tap to replay | Chart (detail) |
 | Strokes view: every kana from its strokes, first stroke darkest, a dot where each starts | Chart |
 | Write practice in the detail sheet: Trace, Guided, Recall, a clean pass moves up | Chart (detail) |
-| Four typefaces (gothic, mincho, handwritten, rounded) to learn shape variation | Chart, Settings |
+| Four typefaces (handwritten by default, gothic, mincho, rounded) to learn shape variation | Chart, Settings |
+| Writing box size S, M, L, XL | Settings, setup of drills that write |
 | Read-aloud (ja-JP speech) on every answer, tap to replay | Run, Results, Chart |
 | Daily goal ring + streak in the header | Everywhere |
 | Search: romaji (si finds し, sh finds し しゃ しゅ しょ), kana in either script, or a row key on touch. Matches stay in place, the rest dims; Enter opens the top match | Chart |
@@ -273,7 +275,7 @@ Chosen in the style atlas (`docs/research/styles.html`, plate 10).
 | row (tap-pad row keys only) | #2b3a86 | #34459c |
 
 * Gradients: graphite radial light at the top of the page, vertical ink-to-grey fill on large glyphs and the Start button.
-* Type: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Zen Kaku Gothic New (kana; swappable).
+* Type: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Klee One for kana (the textbook face, the default since 2026-10-12; gothic, mincho and rounded in Settings). Every kana follows the chosen face; the 黒 mark stays Zen Kaku Gothic New. Records on the old default (gothic) moved to textbook once (`fontDefault`).
 * Correct answers stay monochrome; red appears only for a miss. The miss mark is a hanko: a red square, tilted, with a cross cut out.
 * A prompt and its answer are joined by a drawn line with a chevron head (`.to`), never an arrow character.
 * Indigo marks the row keys of the tap pads and nothing else, so a row never reads as a kana.

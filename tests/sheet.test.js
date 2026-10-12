@@ -53,3 +53,13 @@ test('cards stepper: fine steps when short, round numbers when long', () => {
   assert.equal(stepLength(100, -1), 95);
   assert.equal(stepLength(LENGTH_MAX, 1), LENGTH_MAX);
 });
+
+test('font default: records on the old gothic default move to textbook once', async () => {
+  const { migrate, DEFAULT_SETTINGS } = await import('../js/store.js');
+  assert.equal(DEFAULT_SETTINGS.font, 'textbook');
+  assert.equal(migrate({ font: 'gothic' }).font, 'textbook');
+  assert.equal(migrate({ font: 'mincho' }).font, 'mincho');
+  assert.equal(migrate({}).font, 'textbook');
+  // After the move, gothic picked again is kept.
+  assert.equal(migrate({ font: 'gothic', fontDefault: 'textbook' }).font, 'gothic');
+});

@@ -26,6 +26,11 @@ function thin(pts, gap = 0.6) {
   return out;
 }
 const NS = 'http://www.w3.org/2000/svg';
+
+
+// Writing box sizes, smallest first (Settings and the setup of drills that
+// write). The scale itself lives in CSS (:root[data-box]).
+export const BOX_SIZES = ['s', 'm', 'l', 'xl'];
 const LENIENCY = { trace: 1, guided: 1.3 };
 // Stages where strokes go down freely and any box can be picked.
 const FREE_HAND = new Set(['recall', 'record', 'free']);
