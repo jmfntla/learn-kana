@@ -18,7 +18,6 @@ export const DEFAULT_SETTINGS = {
   haptics: true,
   strict: false,
   autoAdvance: 650, // ms after a correct answer
-  revealHold: 1400, // ms the answer stays up after a miss
   spellScript: 'mix', // h | k | mix
   spellTag: 'shown', // shown | hidden
   spellPrompt: 'romaji', // romaji | meaning | both

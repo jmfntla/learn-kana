@@ -1064,3 +1064,10 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .w-keys { min-width: min(100%, 250px); }
 .bx { display: block; width: var(--s); height: var(--s); border: 1.5px solid currentColor; border-radius: 3px; }
 #s-box button, #opt-box button { min-height: 36px; }
+
+/* Timed runs: after a miss or a timeout the card waits for Next. */
+.next-btn { width: auto; min-width: 160px; padding: 12px 22px; margin-top: 6px; font-size: 15px; animation: next-in .2s .15s both; }
+.run.spelling .stage > .next-btn { order: 6; }
+@keyframes next-in { from { opacity: 0; transform: translateY(4px); } }
+@media (pointer: coarse) { .next-btn kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { .next-btn { animation: none; } }

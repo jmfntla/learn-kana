@@ -58,6 +58,8 @@ Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100,
 
 **Show the answer**: Space on a keyboard, or the eye in the run's top bar (phones have no Space key, and the key hints are hidden there). Either one gives up the card: it counts as a miss and the answer shows. In a writing box (Write, and Draw in Find and Spell) the model then draws itself once in grey and stays to trace over freely: nothing is checked, a dot marks where the next stroke starts, Undo and Clear work, and the OK key reads **Next**. Next, Enter or Space moves on; nothing advances by itself.
 
+**After a miss**: a right answer moves on by itself (Settings, Advance after correct). A miss or a timeout never does, timed or not: the answer stays up with a **Next** button under it until Next, Enter, Space, or a tap on the card or the input moves on.
+
 ## 4. Inputs
 
 ### Keys (desktop default)
@@ -194,7 +196,7 @@ Practice paper on screen: every kana of the picked rows, one line each, written 
 | Stroke order, Shape check | as in Write | Strict, Normal |
 
 * Traced boxes are checked stroke by stroke, as in Trace; blank boxes are graded as in Recall (on OK, or by themselves once they read right).
-* A missed box keeps the ink in seal red with its mistake chips, the model replays, and the line goes on to the next box. Misses do not come back: the line already repeats the kana.
+* A missed box keeps the ink in seal red with its mistake chips, the model replays, and Next goes on to the next box. Misses do not come back: the line already repeats the kana.
 * The eye on a blank box turns it into a traced one; it counts as a miss.
 * Each line is one card: right only if every box is. It grades the kana's writing level once; a sheet with every box traced lifts it to level 1 at most.
 * No timer, no Cards or Order: the sheet covers its rows once. Tap a line's model kana to hear it.

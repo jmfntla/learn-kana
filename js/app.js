@@ -698,6 +698,7 @@ function updateSegs() {
 
 function nextCard() {
   clearTimeout(run.advanceId);
+  $('#next-btn').hidden = true;
   const card = run.session.next();
   if (!card) return finishRun();
   run.card = card;
@@ -837,10 +838,7 @@ function answer(correct, given, timedOut = false) {
   if (run.input === 'rows' && !correct) markTap(given);
   if (S.speak) speak(card.kana);
 
-  // A drawn miss waits for the model to draw itself.
-  const hold = correct ? S.autoAdvance : S.revealHold + (card.word ? 600 : 0) + (run.input === 'draw' ? totalTime(card.kana) * 1000 : 0);
-  run.advanceAt = performance.now() + 250;
-  run.advanceId = setTimeout(nextCard, hold);
+  advance(correct, S.autoAdvance, 250);
 }
 
 // ぢ for "ji" counts, and shows how the usual kana is written: し ゛ = じ.
@@ -854,6 +852,20 @@ function usualChip(card, given) {
 function markSvg(mark) {
   return mark ? `<svg><use href="#${mark === DAKUTEN ? 'i-dakuten' : 'i-handakuten'}"/></svg>` : '';
 }
+
+// On to the next card after an answer. Right answers move on by themselves;
+// a miss or a timeout waits for Next (or Enter, Space, a tap on the card), so
+// there is time to take the answer in.
+function advance(correct, hold, guard, then = nextCard) {
+  run.advanceAt = performance.now() + guard;
+  run.advanceFn = then === nextCard ? null : then;
+  if (!correct) {
+    $('#next-btn').hidden = false;
+    return;
+  }
+  run.advanceId = setTimeout(then, hold);
+}
+$('#next-btn').addEventListener('click', () => skipHold());
 
 // A tap or key after a miss skips the rest of the reveal hold.
 function skipHold() {
@@ -875,6 +887,7 @@ function giveUp() {
   else answer(false, null);
   if (!drawing) return;
   clearTimeout(run.advanceId);
+  $('#next-btn').hidden = true; // the writing box has its own Next
   run.practicing = true;
   run.advanceAt = performance.now() + 250;
   runWriter.practice();
@@ -1628,9 +1641,7 @@ function answerSpell(given, timedOut = false, drawn = null) {
   if (run.sp.prompt !== 'both') $('#gloss').textContent = run.sp.prompt === 'meaning' ? card.romaji : card.gloss;
   if (S.speak) speak(card.kana);
 
-  const hold = correct ? S.autoAdvance + 250 : S.revealHold + 1600 + (drawn ? 1400 : 0);
-  run.advanceAt = performance.now() + 300;
-  run.advanceId = setTimeout(nextCard, hold);
+  advance(correct, S.autoAdvance + 250, 300);
 }
 
 // Words that exercise one mistake type, for the "drill this" buttons.
@@ -1741,10 +1752,7 @@ function answerWrite(res, timedOut = false) {
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(timedOut ? [20, 40, 20] : 45); } catch (e) { /* unsupported */ }
   }
   if (S.speak) speak(card.kana);
-  // A miss waits for the model to finish drawing itself.
-  const hold = correct ? S.autoAdvance + 350 : S.revealHold + 600 + totalTime(card.kana) * 1000;
-  run.advanceAt = performance.now() + 300;
-  run.advanceId = setTimeout(nextCard, hold);
+  advance(correct, S.autoAdvance + 350, 300);
 }
 
 // A different kana written in the same script is a mix-up, as in reading.
@@ -1774,6 +1782,7 @@ function loadSheetCell() {
   const { reps, guide } = run.session;
   const stage = run.line.shown ? 'trace' : cellStage(run.line.at, reps, guide);
   run.locked = false;
+  $('#next-btn').hidden = true;
   run.line.cellAt = performance.now();
   $('#answer').innerHTML = '';
   $('#answer').className = 'answer';
@@ -1841,11 +1850,8 @@ function sheetCellDone(res) {
     $('#answer').innerHTML = `<div class="w-line"><i class="seal" aria-hidden="true"></i></div>${chips ? `<div class="mchips">${chips}</div>` : ''}`;
     if (S.haptics && navigator.vibrate) try { navigator.vibrate(45); } catch (e) { /* unsupported */ }
   }
-  // A miss waits for the model to draw itself.
-  const hold = res.correct ? 380 : S.revealHold + totalTime(card.kana) * 1000;
-  run.advanceAt = performance.now() + 250;
-  run.advanceFn = line.at >= run.session.reps ? finishSheetLine : loadSheetCell;
-  run.advanceId = setTimeout(run.advanceFn, hold);
+  // A missed box waits for Next, like a missed card.
+  advance(res.correct, 380, 250, line.at >= run.session.reps ? finishSheetLine : loadSheetCell);
 }
 
 // The line is one card: right only if every box was.
