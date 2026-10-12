@@ -50,8 +50,13 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Words | kana word (base kana always; Dakuten, Yoon, Yoon dakuten, っ, ー, Loanword toggled; script h / k / both) | Keys, Pad |
 | Spell | romaji and/or meaning, plus a script tag | Keys (live kana), Kana pad, Tiles, Draw |
 | Write | romaji, sound, or the other script's kana (Twin) | Writing box (see 4d) |
+| Worksheet | the model kana at the start of each line | Writing box, a row at a time (see 4e) |
 
-Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless), order (Smart, Shuffle, Chart).
+Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless, or your own number), order (Smart, Shuffle, Chart).
+
+**Cards, your own number**: a sixth key after the presets (drawn `+`). Picking it shows the number and a `−` / `+` stepper under the presets, no phone keyboard needed. Steps of 1 up to 20, 5 up to 100, 10 beyond, landing on round numbers; holding a key keeps stepping, faster the longer it is held. Range 1 to 500. The number is kept (`lengthOwn`) while a preset is picked. Applies to Read, Find, Words, Spell and Write.
+
+**Show the answer**: Space on a keyboard, or the eye in the run's top bar (phones have no Space key, and the key hints are hidden there). Either one gives up the card: it counts as a miss and the answer shows. In a writing box (Write, and Draw in Find and Spell) the model then draws itself once in grey and stays to trace over freely: nothing is checked, a dot marks where the next stroke starts, Undo and Clear work, and the OK key reads **Next**. Next, Enter or Space moves on; nothing advances by itself.
 
 ## 4. Inputs
 
@@ -175,7 +180,23 @@ Rows, seconds, cards and order work as in Read and Find. Seconds stretch with th
 
 A miss shows your strokes, slips in seal red and numbered in the order drawn, a red dot where a backwards stroke should start, then the model draws itself. Results show the run's slips by type, each with a drill (Recall, the kana that slipped most). Stats has a Writing mistakes bar.
 
-Phones: the box takes no keyboard; touch-action is off inside it, a pen locks out the palm. Keys: Enter OK, Backspace undo, Space reveal.
+Phones: the box takes no keyboard; touch-action is off inside it, a pen locks out the palm. Keys: Enter OK, Backspace undo, Space reveal (or the eye in the top bar; see 3).
+
+## 4e. Worksheet
+
+Practice paper on screen: every kana of the picked rows, one line each, written again and again. The page is one row (か き く け こ); the line being written is lit, the big writing box below fills its next box. Hiragana pages come first, then katakana, each in chart order.
+
+| Setting | Options | Default |
+| --- | --- | --- |
+| Repeats | 3, 5, 8, 10 boxes per kana | 5 |
+| Guide | Fade (first one or two boxes traced, 1 when Repeats is 3), Trace (every box), Blank (none) | Fade |
+| Stroke order, Shape check | as in Write | Strict, Normal |
+
+* Traced boxes are checked stroke by stroke, as in Trace; blank boxes are graded as in Recall (on OK, or by themselves once they read right).
+* A missed box keeps the ink in seal red with its mistake chips, the model replays, and the line goes on to the next box. Misses do not come back: the line already repeats the kana.
+* The eye on a blank box turns it into a traced one; it counts as a miss.
+* Each line is one card: right only if every box is. It grades the kana's writing level once; a sheet with every box traced lifts it to level 1 at most.
+* No timer, no Cards or Order: the sheet covers its rows once. Tap a line's model kana to hear it.
 
 ## 5. Scheduling
 
@@ -209,6 +230,8 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 | Pause on tab switch, no lost time | Run |
 | Vibrate on miss (phones) | Run |
 | Keyboard: Enter start/again, Esc end, Space reveal, 1-4 pick | Desktop |
+| Show answer: the eye in the run's top bar; writing boxes then trace the model | Run |
+| Worksheet: a row at a time, each kana repeated, traced boxes fading to blank | Drill |
 | Light / dark / auto theme | Settings |
 | Export / import / reset progress | Settings |
 | Installable PWA, works offline | Browser |
@@ -219,7 +242,7 @@ Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unsee
 
 ## 6b. Flow
 
-1. **Choose a drill** (Drill tab, `#drill`): only the five drills, Read, Find, Words, Spell and Write, each with an example and one line. Selecting one shows how it works: that drill's tutorial steps and the steps for its default input on this device. **Continue with ...** (or Enter) confirms.
+1. **Choose a drill** (Drill tab, `#drill`): only the six drills, Read, Find, Words, Spell, Write and Worksheet, each with an example and one line. Selecting one shows how it works: that drill's tutorial steps and the steps for its default input on this device. **Continue with ...** (or Enter) confirms.
 2. **Set up** (`#setup`): the chosen drill's settings and Start. **Drills** goes back.
 3. Run, then results.
 
@@ -254,7 +277,7 @@ Chosen in the style atlas (`docs/research/styles.html`, plate 10).
 * Correct answers stay monochrome; red appears only for a miss. The miss mark is a hanko: a red square, tilted, with a cross cut out.
 * A prompt and its answer are joined by a drawn line with a chevron head (`.to`), never an arrow character.
 * Indigo marks the row keys of the tap pads and nothing else, so a row never reads as a kana.
-* No emoji, no icon library: the eight icons are hand-drawn SVG symbols.
+* No emoji, no icon library: the icons are hand-drawn SVG symbols.
 * Copy: labels only. No captions explaining what a control obviously does.
 
 ## 9. Data

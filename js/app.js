@@ -1,7 +1,8 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, DAKUTEN, HANDAKUTEN, PAD_ROWS, SMALL_KANA, padCells, decompose } from './data.js';
 import { isCorrect, guessItem, wordCorrect, wordPrefix, tokenize } from './romaji.js';
 import { padReach, padTiles, padSmalls, withPadMark, withPadSmall, padWaits } from './tappad.js';
-import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
+import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs, LENGTHS, stepLength } from './engine.js';
+import { createSheet, cellStage, traceCount, lineResult } from './sheet.js';
 import * as store from './store.js';
 import { speak, primeVoices, canSpeak } from './speech.js';
 import { SPELL, SPELL_BY_ID, spellDeck, spellAccepts } from './spell-data.js';
@@ -10,8 +11,9 @@ import { diagnose, TYPES } from './mistakes.js';
 import { TOPICS, TOPIC_ORDER, MODES, renderTopic } from './help.js';
 import { FEATURES, wordsDeck } from './words-data.js';
 import { toHiragana } from './romaji.js';
-import { strokeSvg, strokeFrames, strokeList, totalTime } from './stroke-svg.js';
+import { strokeSvg, strokeFrames, strokeList, totalTime, guideSvg } from './stroke-svg.js';
 import { createWriter } from './ink.js';
+import { curvePath } from './smoothing.js';
 import { searchChart, searchRow } from './search.js';
 
 const $ = sel => document.querySelector(sel);
@@ -85,8 +87,11 @@ window.addEventListener('hashchange', route);
 
 let chosenMode = null;
 
+// Writing drills: Write and Worksheet answer in the writing box only.
+const WRITING = new Set(['write', 'sheet']);
+
 function inputFor(mode) {
-  if (mode === 'write') return 'draw';
+  if (WRITING.has(mode)) return 'draw';
   if (mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (mode === 'reverse') return reverseInput();
   const input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -206,7 +211,7 @@ function renderPicker() {
       b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
       b.setAttribute('aria-pressed', String(chosen.has(rowId)));
       const slots = cells.map(c => c
-        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, S.mode === 'write' ? data.write : data.stats)}%"></i></span>`
+        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, WRITING.has(S.mode) ? data.write : data.stats)}%"></i></span>`
         : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
       b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
       b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
@@ -257,7 +262,7 @@ function reverseInput() {
 }
 
 function effectiveInput() {
-  if (S.mode === 'write') return 'draw';
+  if (WRITING.has(S.mode)) return 'draw';
   if (S.mode === 'spell') return S.spellInput === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.spellInput;
   if (S.mode === 'reverse') return reverseInput();
   let input = S.input === 'auto' ? (coarse.matches ? 'pad' : 'type') : S.input;
@@ -278,7 +283,41 @@ function bindSeg(id, key, parse = v => v) {
 }
 bindSeg('opt-input', 'input');
 bindSeg('opt-timer', 'timer', Number);
-bindSeg('opt-length', 'length', Number);
+bindSeg('opt-reps', 'sheetReps', Number);
+bindSeg('opt-guide', 'sheetGuide');
+
+// Cards: the presets, or a number of your own set with − and +.
+$$('#opt-length button').forEach(b => b.addEventListener('click', () => {
+  S.length = b.dataset.v === 'own' ? S.lengthOwn : Number(b.dataset.v);
+  store.save();
+  renderLaunch();
+}));
+// Holding a step key keeps stepping, faster the longer it is held.
+let stepHold = 0;
+function lengthStep(dir) {
+  S.lengthOwn = stepLength(S.lengthOwn, dir);
+  S.length = S.lengthOwn;
+  $('#len-n').textContent = S.length;
+  $('#len-own').textContent = S.length;
+  $('#dock-opt').textContent = dockText(effectiveInput());
+}
+function stopStep() {
+  clearTimeout(stepHold);
+  store.save();
+}
+$$('#len-step [data-step]').forEach(b => {
+  const dir = Number(b.dataset.step);
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    lengthStep(dir);
+    let wait = 420;
+    const again = () => { lengthStep(dir); wait = Math.max(60, wait * 0.8); stepHold = setTimeout(again, wait); };
+    stepHold = setTimeout(again, wait);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stopStep);
+  // Keyboard: Enter or Space on a focused key steps once.
+  b.addEventListener('click', e => { if (e.detail === 0) { lengthStep(dir); store.save(); } });
+});
 bindSeg('opt-order', 'order');
 bindSeg('opt-stage', 'writeStage');
 bindSeg('opt-prompt', 'writePrompt');
@@ -313,16 +352,29 @@ function confusionPool(pair) {
 function renderLaunch() {
   const pool = currentPool();
   markSeg('opt-timer', S.timer);
-  markSeg('opt-length', S.length);
+  const own = !LENGTHS.includes(S.length);
+  markSeg('opt-length', own ? 'own' : S.length);
+  $('#len-own').innerHTML = own ? String(S.length) : '<i class="plus" aria-hidden="true"></i>';
+  $('#len-step').hidden = !own;
+  $('#len-n').textContent = S.lengthOwn;
   markSeg('opt-order', S.order);
   const input = effectiveInput();
   const spell = S.mode === 'spell';
   const reverse = S.mode === 'reverse';
   const write = S.mode === 'write';
-  $('#field-input').hidden = write;
+  const sheet = S.mode === 'sheet';
+  $('#field-input').hidden = write || sheet;
   $('#field-stage').hidden = !write;
   $('#field-prompt').hidden = !write;
-  $('#field-draworder').hidden = !write && effectiveInput() !== 'draw';
+  $('#field-reps').hidden = !sheet;
+  $('#field-guide').hidden = !sheet;
+  // A worksheet covers its rows once, in chart order, untimed.
+  $('#field-timer').hidden = sheet;
+  $('#field-length').hidden = sheet;
+  $('#field-order').hidden = sheet;
+  markSeg('opt-reps', S.sheetReps);
+  markSeg('opt-guide', S.sheetGuide);
+  $('#field-draworder').hidden = !write && !sheet && effectiveInput() !== 'draw';
   $('#field-drawcheck').hidden = $('#field-draworder').hidden;
   markSeg('opt-drawcheck', S.drawCheck);
   markSeg('opt-stage', S.writeStage);
@@ -365,16 +417,13 @@ function renderLaunch() {
   const sample = src.length ? [...src].sort(() => Math.random() - 0.5).slice(0, spell || S.mode === 'words' ? 1 : 3) : [];
   prev.classList.toggle('wordy', spell || S.mode === 'words');
   prev.innerHTML = sample.map(i => `<span>${i.kana}</span>`).join('') || '<span>&middot;</span>';
-  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell', write: 'Write' }[S.mode];
-  const inTag = write ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
-    : { type: 'Keys', pad: spell ? 'Kana pad' : 'Pad', choice: reverse ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows', draw: 'Draw' }[input];
-  $('#dock-opt').textContent = [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
+  $('#dock-opt').textContent = dockText(input);
   $('#start').disabled = !count;
   $('#start-dock').disabled = !count;
 
   const quick = $('#quick');
   quick.innerHTML = '';
-  if (spell || write) return;
+  if (spell || write || sheet) return;
   const weak = weakItems();
   if (weak.length >= 5) {
     const b = document.createElement('button');
@@ -391,6 +440,15 @@ function renderLaunch() {
     b.addEventListener('click', () => startRun({ pool: confusionPool(conf.pair), order: 'shuffle', mode: 'recall', length: 20 }));
     quick.appendChild(b);
   }
+}
+
+// The phone dock's one-line summary of the run options.
+function dockText(input) {
+  const modeTag = { recall: 'Read', reverse: 'Find', words: 'Words', spell: 'Spell', write: 'Write', sheet: 'Worksheet' }[S.mode];
+  if (S.mode === 'sheet') return [modeTag, `×${S.sheetReps}`, { fade: 'Fade', trace: 'Trace', blank: 'Blank' }[S.sheetGuide]].join(' · ');
+  const inTag = S.mode === 'write' ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
+    : { type: 'Keys', pad: S.mode === 'spell' ? 'Kana pad' : 'Pad', choice: S.mode === 'reverse' ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows', draw: 'Draw' }[input];
+  return [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
 }
 
 function renderDrill() {
@@ -530,8 +588,11 @@ function startRun(over = {}) {
     prompt: over.prompt || S.spellPrompt,
     fromMisses: over.fromMisses ?? (mode === 'spell' && S.spellSource === 'misses'),
     stage: over.stage || null, // Write: a fixed stage for this run (mistake drills use recall)
+    reps: over.reps ?? S.sheetReps, // Worksheet: boxes per kana
+    guide: over.guide ?? S.sheetGuide, // Worksheet: how many boxes show the model
   };
-  const input = mode === 'write' ? 'draw' : over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
+  if (mode === 'sheet') cfg.timer = 0;
+  const input = WRITING.has(mode) ? 'draw' : over.input || (mode === 'reverse' ? reverseInput() : effectiveInput());
   if ((mode === 'spell' || mode === 'words') && !cfg.deck.length) {
     toast('No words match those filters.');
     return;
@@ -551,7 +612,7 @@ function startRun(over = {}) {
   }
   let session;
   try {
-    session = createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
+    session = mode === 'sheet' ? createSheet(cfg.pool, cfg) : createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
   } catch (e) {
     toast('No words fit that selection yet. Add more rows.');
     return;
@@ -562,7 +623,8 @@ function startRun(over = {}) {
   run.mode = cfg.mode;
   run.timer = cfg.timer;
   run.input = input;
-  run.reach = mode === 'spell' || mode === 'write' ? null : buildPadReach(session);
+  run.reach = mode === 'spell' || WRITING.has(mode) ? null : buildPadReach(session);
+  run.sheetInk = {};
   run.sp = { script: 'h', chunks: [], picked: [], tiles: [], row: 'a', small: false, tag: cfg.tag, prompt: cfg.prompt };
   $('#result').hidden = true;
   $('#run').hidden = false;
@@ -583,15 +645,18 @@ function startRun(over = {}) {
   $('#script-tog').hidden = !sp || cfg.tag !== 'hidden' || run.input === 'draw';
   $('#run').classList.toggle('spelling', sp);
   $('#run').classList.toggle('writing', run.input === 'draw');
+  $('#run').classList.toggle('sheeting', mode === 'sheet');
+  $('#sheet-page').hidden = mode !== 'sheet';
+  $('#glyph').hidden = mode === 'sheet';
   $('#wpad').hidden = run.input !== 'draw';
-  if (run.input === 'draw' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: drawDone, onLockedTap: () => skipHold() });
+  if (run.input === 'draw' && !runWriter) runWriter = createWriter($('#wpad'), { onDone: drawDone, onLockedTap: () => skipHold(), onNext: () => skipHold() });
   $('.timeline').classList.toggle('off', !run.timer);
   buildSegs();
   nextCard();
 }
 
 function inputTopic(mode, input) {
-  if (mode === 'write' || input === 'draw') return 'draw';
+  if (WRITING.has(mode) || input === 'draw') return 'draw';
   if (mode === 'spell') return { type: 'spell-keys', pad: 'spell-pad', tiles: 'tiles' }[input] || 'spell-keys';
   return { type: 'keys', pad: 'pad', choice: 'pick', board: 'board', rows: 'rows' }[input] || 'keys';
 }
@@ -629,6 +694,8 @@ function nextCard() {
   if (!card) return finishRun();
   run.card = card;
   run.locked = false;
+  run.practicing = false;
+  run.advanceFn = null;
   run.buffer = '';
   resetTap();
   run.drawRes = null;
@@ -637,6 +704,7 @@ function nextCard() {
 
   if (run.mode === 'spell') return showSpellCard(card);
   if (run.mode === 'write') return showWriteCard(card);
+  if (run.mode === 'sheet') return showSheetLine(card);
 
   // With both scripts in play a romaji prompt is ambiguous; say which one.
   const tag = $('#sp-tag-run');
@@ -783,11 +851,27 @@ function markSvg(mark) {
 function skipHold() {
   if (run.locked && performance.now() > run.advanceAt) {
     clearTimeout(run.advanceId);
-    nextCard();
+    (run.advanceFn || nextCard)();
     return true;
   }
   return false;
 }
+
+// Space, or the eye in the run's top bar: give up and see the answer. In a
+// writing box the model then stays in grey to trace, unchecked, until Next.
+function giveUp() {
+  if ($('#run').hidden || !run.session || run.locked) return;
+  if (run.mode === 'sheet') return sheetShow();
+  const drawing = run.input === 'draw';
+  if (run.mode === 'spell') answerSpell('', false);
+  else answer(false, null);
+  if (!drawing) return;
+  clearTimeout(run.advanceId);
+  run.practicing = true;
+  run.advanceAt = performance.now() + 250;
+  runWriter.practice();
+}
+$('#peek').addEventListener('click', e => { e.currentTarget.blur(); giveUp(); });
 
 // Type input
 $('#typebox').addEventListener('submit', e => {
@@ -1151,7 +1235,7 @@ document.addEventListener('keydown', e => {
   if (typing && document.activeElement !== $('#type-in') && /^[a-z]$/i.test(e.key)) $('#type-in').focus();
   if (e.key === ' ' && (!typing || !$('#type-in').value)) {
     e.preventDefault();
-    return answer(false, null);
+    return giveUp();
   }
   if ((run.input === 'rows' || run.input === 'pad') && e.key === 'Enter' && run.tap.staged) {
     e.preventDefault();
@@ -1180,7 +1264,8 @@ document.addEventListener('keydown', e => {
   }
 });
 
-$('#stage').addEventListener('pointerdown', () => skipHold());
+// Not while tracing after a give-up: Next or Enter moves on there.
+$('#stage').addEventListener('pointerdown', () => { if (!run.practicing) skipHold(); });
 
 function quitRun() {
   clearTimeout(run.advanceId);
@@ -1339,11 +1424,11 @@ function spellKey(e) {
   }
   if (run.input === 'type') {
     if (document.activeElement !== $('#type-in') && /^[a-z'-]$/i.test(e.key)) $('#type-in').focus();
-    if (e.key === ' ' && !$('#type-in').value) { e.preventDefault(); answerSpell('', false); }
+    if (e.key === ' ' && !$('#type-in').value) { e.preventDefault(); giveUp(); }
     return;
   }
   if (e.metaKey || e.ctrlKey) return;
-  if (e.key === ' ') { e.preventDefault(); return answerSpell('', false); }
+  if (e.key === ' ') { e.preventDefault(); return giveUp(); }
   if (e.key === 'Enter') { e.preventDefault(); return spellSubmit(); }
   if (e.key === 'Backspace') { e.preventDefault(); return spellDelete(); }
   if (run.input === 'pad' && /^[a-z'-]$/i.test(e.key)) {
@@ -1624,13 +1709,7 @@ function answerWrite(res, timedOut = false) {
   for (const t of types) stat.slips[t] = (stat.slips[t] || 0) + 1;
   data.write[card.id] = stat;
   if (!correct) for (const t of types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
-  // A different kana written in the same script is a mix-up, as in reading.
-  for (const r of res.results || []) {
-    if (r.got && r.got !== r.want && DRILLABLE.has(r.got) && DRILLABLE.has(r.want) && toHiragana(r.got) !== toHiragana(r.want)) {
-      const k = confusionKey(r.want, r.got);
-      data.confusions[k] = (data.confusions[k] || 0) + 1;
-    }
-  }
+  noteMixups(res.results);
   store.logDay(correct, ms);
   store.save();
   updateSegs();
@@ -1660,9 +1739,134 @@ function answerWrite(res, timedOut = false) {
   run.advanceId = setTimeout(nextCard, hold);
 }
 
+// A different kana written in the same script is a mix-up, as in reading.
+function noteMixups(results) {
+  for (const r of results || []) {
+    if (r.got && r.got !== r.want && DRILLABLE.has(r.got) && DRILLABLE.has(r.want) && toHiragana(r.got) !== toHiragana(r.want)) {
+      const k = confusionKey(r.want, r.got);
+      data.confusions[k] = (data.confusions[k] || 0) + 1;
+    }
+  }
+}
+
+// ---- Worksheet run -----------------------------------------------------------
+// One line per kana, as on practice paper: the model, then a box for each
+// repeat, the first ones traced. The page is the kana's row; the big box
+// below writes the line's next box.
+
+function showSheetLine(card) {
+  run.line = { cells: [], at: 0, t0: performance.now(), shown: false, cellAt: 0 };
+  $('#sp-tag-run').hidden = true;
+  $('#gloss').textContent = '';
+  loadSheetCell();
+  if (S.speak) speak(card.kana);
+}
+
+function loadSheetCell() {
+  const { reps, guide } = run.session;
+  const stage = run.line.shown ? 'trace' : cellStage(run.line.at, reps, guide);
+  run.locked = false;
+  run.line.cellAt = performance.now();
+  $('#answer').innerHTML = '';
+  $('#answer').className = 'answer';
+  runWriter.load({ text: run.card.kana, stage, strict: S.drawOrder !== 'shape', level: S.drawCheck, smooth: S.inkSmooth, accept: [] });
+  renderSheetPage();
+}
+
+function sheetBox(kana, body, cls = '') {
+  const n = [...kana].length;
+  return `<span class="sh-cell${cls}"><svg class="sv" viewBox="0 0 ${109 * n} 109" aria-hidden="true">${guideSvg(n)}${body}</svg></span>`;
+}
+
+function sheetInk(cell) {
+  return `<g class="w-ink">${cell.ink.map((strokes, i) => `<g${i ? ` transform="translate(${i * 109} 0)"` : ''}>${strokes.map(s => `<path d="${curvePath(s)}"/>`).join('')}</g>`).join('')}</g>`;
+}
+
+function renderSheetPage() {
+  const sess = run.session;
+  const page = sess.pageOf(run.card);
+  const traced = traceCount(sess.reps, sess.guide);
+  const el = $('#sheet-page');
+  el.style.setProperty('--reps', sess.reps);
+  el.classList.toggle('yoon', [...run.card.kana].length > 1);
+  el.innerHTML = page.items.map(item => {
+    const cur = item === run.card;
+    const cells = cur ? run.line.cells : run.sheetInk[item.id] || [];
+    const ghost = strokeSvg(item.kana, { kind: 'ghost' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    let boxes = '';
+    for (let i = 0; i < sess.reps; i += 1) {
+      const c = cells[i];
+      const cls = `${c ? (c.ok ? ' done' : ' miss') : ''}${cur && i === run.line.at ? ' on' : ''}`;
+      boxes += sheetBox(item.kana, c ? sheetInk(c) : i < traced ? ghost : '', cls);
+    }
+    return `<div class="sh-line${cur ? ' cur' : ''}"><button type="button" class="sh-model jp" data-kana="${esc(item.kana)}" aria-label="Hear ${esc(item.kana)}">${esc(item.kana)}<small>${esc(item.romaji)}</small></button><div class="sh-boxes">${boxes}</div></div>`;
+  }).join('');
+}
+
+$('#sheet-page').addEventListener('click', e => {
+  const b = e.target.closest('[data-kana]');
+  if (b) speak(b.dataset.kana);
+});
+
+// Given up on a blank box: it turns into a traced one and counts as a miss.
+function sheetShow() {
+  const { reps, guide } = run.session;
+  if (run.line.shown || cellStage(run.line.at, reps, guide) === 'trace') return;
+  run.line.shown = true;
+  loadSheetCell();
+}
+
+function sheetCellDone(res) {
+  const line = run.line;
+  const card = run.card;
+  const ok = !!res.correct && !line.shown;
+  const types = res.types || [];
+  line.cells.push({ ok, types, ink: runWriter.state.cells.map(c => [...c]), ms: performance.now() - line.cellAt });
+  noteMixups(res.results);
+  line.at += 1;
+  line.shown = false;
+  run.locked = true;
+  renderSheetPage();
+  if (!res.correct) {
+    const chips = types.map(t => `<span class="mchip">${esc(TYPES.find(x => x.id === t).label)}</span>`).join('');
+    $('#answer').className = 'answer sp-ans';
+    $('#answer').innerHTML = `<div class="w-line"><i class="seal" aria-hidden="true"></i></div>${chips ? `<div class="mchips">${chips}</div>` : ''}`;
+    if (S.haptics && navigator.vibrate) try { navigator.vibrate(45); } catch (e) { /* unsupported */ }
+  }
+  // A miss waits for the model to draw itself.
+  const hold = res.correct ? 380 : S.revealHold + totalTime(card.kana) * 1000;
+  run.advanceAt = performance.now() + 250;
+  run.advanceFn = line.at >= run.session.reps ? finishSheetLine : loadSheetCell;
+  run.advanceId = setTimeout(run.advanceFn, hold);
+}
+
+// The line is one card: right only if every box was.
+function finishSheetLine() {
+  const card = run.card;
+  const line = run.line;
+  const r = lineResult(line.cells);
+  const ms = Math.round(performance.now() - line.t0);
+  run.session.record(card, { correct: r.correct, ms, given: '', types: r.correct ? [] : r.types, slips: r.types });
+  run.sheetInk[card.id] = line.cells;
+  // Writing level: one grade per line, capped when every box was traced.
+  const prev = data.write[card.id];
+  const avg = line.cells.reduce((a, c) => a + c.ms, 0) / line.cells.length;
+  const stat = grade(prev, { correct: r.correct, ms: writeMs(avg, strokeList(card.kana).length) });
+  const cap = traceCount(run.session.reps, run.session.guide) < run.session.reps ? MAX_BOX : STAGE_CAP.trace;
+  stat.box = Math.min(stat.box, Math.max(prev ? prev.box : 0, cap));
+  stat.slips = { ...(prev && prev.slips) };
+  for (const t of r.types) stat.slips[t] = (stat.slips[t] || 0) + 1;
+  data.write[card.id] = stat;
+  if (!r.correct) for (const t of r.types) data.writeMistakes[t] = (data.writeMistakes[t] || 0) + 1;
+  store.logDay(r.correct, ms);
+  store.save();
+  nextCard();
+}
+
 // The writing box finished an answer: route it to the drill in play.
 function drawDone(res) {
   if (run.mode === 'write') return answerWrite(res);
+  if (run.mode === 'sheet') return sheetCellDone(res);
   noteWriting(res);
   const given = (res.given || '').replace(/\?/g, '');
   if (run.mode === 'spell') return answerSpell(given, false, res);
@@ -1685,6 +1889,11 @@ function noteWriting(res) {
 }
 
 function writeKey(e) {
+  if (run.practicing) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
+    else if (e.key === 'Backspace' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z')) { e.preventDefault(); runWriter.undo(); }
+    return;
+  }
   if (run.locked) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); skipHold(); }
     return;
@@ -1695,7 +1904,7 @@ function writeKey(e) {
   }
   if (e.key === 'Enter') { e.preventDefault(); runWriter.submit(); }
   else if (e.key === 'Backspace') { e.preventDefault(); runWriter.undo(); }
-  else if (e.key === ' ') { e.preventDefault(); answer(false, null); }
+  else if (e.key === ' ') { e.preventDefault(); giveUp(); }
 }
 
 // The kana that most often had this slip, written from memory.
@@ -1763,7 +1972,7 @@ function mistakeBars(counts, { drill = false } = {}) {
 function renderRunMistakes(hist, sum) {
   const box = $('#res-mist');
   const isSpell = run.mode === 'spell';
-  const isWrite = run.mode === 'write';
+  const isWrite = WRITING.has(run.mode);
   $('#save-misses').hidden = !isSpell || !sum.missed.length;
   $('#save-misses').disabled = false;
   $('#save-misses').textContent = 'Save misses';

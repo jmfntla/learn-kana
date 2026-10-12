@@ -4,6 +4,8 @@
 //   guided  an empty box; each stroke is checked as it lands, a hint after two misses
 //   recall  an empty box; the whole answer is graded on OK
 //   record  an empty box; OK hands back the strokes, ungraded (?record)
+//   free    after giving up: the model in grey to trace freely, unchecked;
+//           the OK key reads Next
 // Ink lives in the 109 box KanjiVG uses, so it compares with the model as is.
 import { BOX, strokesOf, templatesOf } from './strokes.js';
 import { strokeSvg, guideSvg, strokeList, timing } from './stroke-svg.js';
@@ -25,8 +27,10 @@ function thin(pts, gap = 0.6) {
 }
 const NS = 'http://www.w3.org/2000/svg';
 const LENIENCY = { trace: 1, guided: 1.3 };
+// Stages where strokes go down freely and any box can be picked.
+const FREE_HAND = new Set(['recall', 'record', 'free']);
 
-export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, onChange = () => {} } = {}) {
+export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, onChange = () => {}, onNext = () => {} } = {}) {
   root.classList.add('writer');
   root.innerHTML = `
     <div class="w-cells" hidden></div>
@@ -83,7 +87,9 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     model.classList.remove('sv-anim');
     renderModel();
     renderCells();
-    root.querySelector('[data-ok]').hidden = st.stage !== 'recall' && st.stage !== 'record';
+    const ok = root.querySelector('[data-ok]');
+    ok.hidden = st.stage !== 'recall' && st.stage !== 'record' && st.stage !== 'free';
+    ok.textContent = st.stage === 'free' ? 'Next' : 'OK';
     onChange();
   }
 
@@ -92,7 +98,12 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   function renderModel() {
     const ch = st.chars[st.at];
     let html = '';
-    if (st.stage === 'trace') html += strokeSvg(ch, { kind: 'ghost' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    if (st.stage === 'trace' || st.stage === 'free') html += strokeSvg(ch, { kind: 'ghost' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    if (st.stage === 'free') {
+      // Unchecked, so the dot just follows the number of strokes drawn.
+      const s = strokes()[st.cells[st.at].length];
+      if (s) html += `<circle class="w-start" cx="${r1(s[0][0])}" cy="${r1(s[0][1])}" r="4.2"/>`;
+    }
     if (st.stage === 'trace' || st.stage === 'guided') {
       const s = strokes()[st.next];
       if (s && (st.stage === 'trace' || st.misses >= 2)) html += `<circle class="w-start" cx="${r1(s[0][0])}" cy="${r1(s[0][1])}" r="4.2"/>`;
@@ -156,10 +167,11 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     // The whole stroke smoothed once more, ending where the pen lifted.
     const pts = thin(smoothStroke(raw, st.smooth));
     el.setAttribute('d', dOf(pts));
-    if (st.stage === 'recall' || st.stage === 'record') {
+    if (st.stage === 'recall' || st.stage === 'record' || st.stage === 'free') {
       st.cells[st.at].push(pts);
       st.raw[st.at].push(raw);
       renderCells();
+      if (st.stage === 'free') renderModel();
       onChange();
       if (st.stage === 'recall') idle = setTimeout(autoNext, 650);
       return;
@@ -308,7 +320,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
 
   // ---- Keys -------------------------------------------------------------------
   function select(i) {
-    if (!st || st.locked || (st.stage !== 'recall' && st.stage !== 'record') || i === st.at) return;
+    if (!st || st.locked || !FREE_HAND.has(st.stage) || i === st.at) return;
     clearTimeout(idle);
     st.at = i;
     render();
@@ -317,7 +329,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
   function undo() {
     if (!st || st.locked) return;
     clearTimeout(idle);
-    if (st.stage === 'recall' || st.stage === 'record') {
+    if (FREE_HAND.has(st.stage)) {
       if (!st.cells[st.at].length && st.at > 0) { select(st.at - 1); return; }
       st.cells[st.at].pop();
       st.raw[st.at].pop();
@@ -345,7 +357,7 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     if (st.locked && b.closest('.w-keys')) { onLockedTap(); return; }
     if (b.dataset.undo !== undefined) undo();
     else if (b.dataset.clear !== undefined) clear();
-    else if (b.dataset.ok !== undefined) submit();
+    else if (b.dataset.ok !== undefined) (st.stage === 'free' ? onNext() : submit());
     else if (b.dataset.i !== undefined) select(Number(b.dataset.i));
   });
 
@@ -358,10 +370,28 @@ export function createWriter(root, { onDone = () => {}, onLockedTap = () => {}, 
     replay();
   }
 
+  // Given up: the model draws itself once in grey, then stays to trace over
+  // as often as you like. Nothing is checked; Next moves on.
+  function practice() {
+    if (!st) return;
+    clearTimeout(idle);
+    st.stage = 'free';
+    st.locked = false;
+    st.at = 0;
+    st.cells = st.chars.map(() => []);
+    st.raw = st.chars.map(() => []);
+    root.dataset.stage = 'free';
+    root.classList.remove('done');
+    render();
+    model.innerHTML = strokeSvg(st.chars[st.at], { kind: 'anim' }).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+    model.classList.add('sv-anim');
+  }
+
   return {
     load,
     submit,
     reveal,
+    practice,
     undo,
     clear,
     replay,

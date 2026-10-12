@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   order: 'smart', // smart | shuffle | chart
   timer: 5, // seconds per card, 0 = untimed
   length: 30, // cards per run, 0 = endless
+  lengthOwn: 40, // the Cards number of your own, kept while a preset is picked
   goal: 100, // cards per day
   speak: true,
   haptics: true,
@@ -32,6 +33,8 @@ export const DEFAULT_SETTINGS = {
   inkSmooth: 'light', // off | light | strong: input smoothing while drawing (smoothing.js)
   writeStage: 'smart', // smart | trace | guided | recall
   writePrompt: 'romaji', // romaji | sound | twin (ア for あ)
+  sheetReps: 5, // Worksheet: boxes per kana (sheet.js REPEATS)
+  sheetGuide: 'fade', // Worksheet: fade | trace | blank, how many boxes show the model
 };
 
 const DEFAULT = () => ({
