@@ -32,6 +32,7 @@
     <symbol id="i-dakuten" viewBox="0 0 24 24"><path d="M8 6.5l2.6 6M13.6 5.5l2.6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-handakuten" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2.05-4.95" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.6" cy="6.4" r="2.1" fill="currentColor"/></symbol>
+    <symbol id="i-peek" viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></symbol>
     <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5a8.5 8.5 0 010 17z" fill="currentColor"/></symbol>
   </defs>
 </svg>
@@ -159,19 +160,44 @@
             <button type="button" data-v="tight">Tight</button>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="field-box" hidden>
+          <span class="lbl">Box</span>
+          <div class="seg" id="opt-box">
+            <button type="button" data-v="s" aria-label="Small"><i class="bx" style="--s:12px"></i></button><button type="button" data-v="m" aria-label="Medium"><i class="bx" style="--s:15px"></i></button><button type="button" data-v="l" aria-label="Large"><i class="bx" style="--s:18px"></i></button><button type="button" data-v="xl" aria-label="Extra large"><i class="bx" style="--s:21px"></i></button>
+          </div>
+        </div>
+        <div class="field" id="field-reps" hidden>
+          <span class="lbl">Repeats</span>
+          <div class="seg seg-num" id="opt-reps">
+            <button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button><button type="button" data-v="10">10</button>
+          </div>
+        </div>
+        <div class="field" id="field-guide" hidden>
+          <span class="lbl">Guide</span>
+          <div class="seg seg-guide" id="opt-guide" aria-label="Boxes with the model">
+            <button type="button" data-v="fade" aria-label="Fade"><i class="gb m"></i><i class="gb m"></i><i class="gb"></i><i class="gb"></i></button>
+            <button type="button" data-v="trace" aria-label="Trace"><i class="gb m"></i><i class="gb m"></i><i class="gb m"></i><i class="gb m"></i></button>
+            <button type="button" data-v="blank" aria-label="Blank"><i class="gb"></i><i class="gb"></i><i class="gb"></i><i class="gb"></i></button>
+          </div>
+        </div>
+        <div class="field" id="field-timer">
           <span class="lbl">Seconds</span>
           <div class="seg seg-num" id="opt-timer">
             <button type="button" data-v="0">&infin;</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="field-length">
           <span class="lbl">Cards</span>
           <div class="seg seg-num" id="opt-length">
-            <button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="0">&infin;</button>
+            <button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="0">&infin;</button><button type="button" data-v="own" class="own" id="len-own" aria-label="Your own number"><i class="plus" aria-hidden="true"></i></button>
+          </div>
+          <div class="stepper" id="len-step" hidden>
+            <button type="button" class="pk" data-step="-1" aria-label="Fewer">&minus;</button>
+            <output id="len-n" aria-live="polite">40</output>
+            <button type="button" class="pk" data-step="1" aria-label="More">+</button>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="field-order">
           <span class="lbl">Order</span>
           <div class="seg" id="opt-order">
             <button type="button" data-v="smart">Smart</button>
@@ -256,6 +282,7 @@
     <button type="button" class="icon-btn" id="quit" aria-label="End run"><svg><use href="#i-x"/></svg></button>
     <div class="run-progress"><div class="segs" id="segs"></div></div>
     <div class="run-count"><b id="run-i">1</b><span id="run-of">/30</span></div>
+    <button type="button" class="icon-btn peek" id="peek" aria-label="Show answer (Space)"><svg><use href="#i-peek"/></svg></button>
     <button type="button" class="icon-btn" data-help aria-label="Help"><svg><use href="#i-help"/></svg></button>
   </div>
   <div class="timeline"><i id="time-bar"></i></div>
@@ -263,9 +290,11 @@
   <div class="stage" id="stage">
     <div class="sp-tag jp" id="sp-tag-run" hidden></div>
     <div class="glyph" id="glyph" aria-live="polite"></div>
+    <div class="sheet-page" id="sheet-page" hidden></div>
     <div class="sp-out jp" id="sp-out" hidden></div>
     <div class="answer" id="answer" aria-live="polite"></div>
     <div class="gloss" id="gloss"></div>
+    <button type="button" class="go next-btn" id="next-btn" hidden><span>Next</span><kbd>Enter</kbd></button>
   </div>
 
   <div class="input-zone" id="input-zone">

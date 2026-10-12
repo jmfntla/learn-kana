@@ -5,18 +5,19 @@ const KEY = 'kuro.v1';
 export const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
   scripts: 'h', // which script the row picker drills: h | k | both
-  font: 'gothic', // gothic | mincho | textbook | round
+  font: 'textbook', // gothic | mincho | textbook | round
+  fontDefault: 'textbook', // the default face this record has been moved to (see migrate)
   mode: 'recall', // recall | reverse | words | spell | write
   input: 'auto', // auto | type | pad | choice
   order: 'smart', // smart | shuffle | chart
   timer: 5, // seconds per card, 0 = untimed
   length: 30, // cards per run, 0 = endless
+  lengthOwn: 40, // the Cards number of your own, kept while a preset is picked
   goal: 100, // cards per day
   speak: true,
   haptics: true,
   strict: false,
   autoAdvance: 650, // ms after a correct answer
-  revealHold: 1400, // ms the answer stays up after a miss
   spellScript: 'mix', // h | k | mix
   spellTag: 'shown', // shown | hidden
   spellPrompt: 'romaji', // romaji | meaning | both
@@ -30,8 +31,11 @@ export const DEFAULT_SETTINGS = {
   drawOrder: 'strict', // strict | shape: are stroke order and direction slips misses?
   drawCheck: 'normal', // loose | normal | tight: how far a drawing may stray (handwriting.js LEVELS)
   inkSmooth: 'light', // off | light | strong: input smoothing while drawing (smoothing.js)
+  boxSize: 'm', // s | m | l | xl: writing box size, for people who write small or large (ink.js BOX_SIZES)
   writeStage: 'smart', // smart | trace | guided | recall
   writePrompt: 'romaji', // romaji | sound | twin (ア for あ)
+  sheetReps: 5, // Worksheet: boxes per kana (sheet.js REPEATS)
+  sheetGuide: 'fade', // Worksheet: fade | trace | blank, how many boxes show the model
 };
 
 const DEFAULT = () => ({
@@ -49,6 +53,14 @@ const DEFAULT = () => ({
   tips: {},
 });
 
+// Once per record: the textbook face (Klee One) became the default on
+// 2026-10-12, so records still on the old default (gothic) move to it. A
+// record that has been through this keeps whatever face it picks after.
+export function migrate(settings = {}) {
+  if (settings.fontDefault === 'textbook') return settings;
+  return { ...settings, font: !settings.font || settings.font === 'gothic' ? 'textbook' : settings.font, fontDefault: 'textbook' };
+}
+
 let memory = null;
 
 export function load() {
@@ -58,7 +70,7 @@ export function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      data = { ...data, ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) } };
+      data = { ...data, ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings) } };
     }
   } catch (e) {
     // storage unavailable; run from memory
@@ -120,7 +132,7 @@ export function importJson(text) {
   if (!parsed || typeof parsed !== 'object' || !parsed.stats || !parsed.settings) {
     throw new Error('That file is not a Kuro backup.');
   }
-  memory = { ...DEFAULT(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } };
+  memory = { ...DEFAULT(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings) } };
   flush();
   return memory;
 }

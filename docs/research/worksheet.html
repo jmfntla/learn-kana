@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuro reveal, cards, worksheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;900&family=Martian+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root {
+  --ui: 'Schibsted Grotesk', ui-sans-serif, sans-serif;
+  --mono: 'Martian Mono', ui-monospace, monospace;
+  --jp: 'Zen Kaku Gothic New', sans-serif;
+  --page: #e9e9e7; --page-ink: #0a0a0a; --page-muted: #6d6d70;
+}
+.light { --bg: #f5f5f4; --surface: #ffffff; --raise: #ececea; --ink: #0a0a0a; --ink-2: #2e2e30; --muted: #6d6d70; --line: #e0e0dd; --line-2: #cfcfcc; --seal: #cf3a22; --on-ink: #fff; --row: #2b3a86; --go-fill: linear-gradient(180deg, #2a2a2c 0%, #050505 100%); --glyph-fill: linear-gradient(180deg, #000 38%, #5c5c60 100%); }
+.dark { --bg: #050505; --surface: #111112; --raise: #1b1b1d; --ink: #f4f4f2; --ink-2: #d6d6d3; --muted: #9d9da1; --line: #232326; --line-2: #333337; --seal: #ff5236; --on-ink: #050505; --row: #34459c; --go-fill: linear-gradient(180deg, #ffffff 0%, #c9c9c6 100%); --glyph-fill: linear-gradient(180deg, #ffffff 36%, #85858b 100%); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--page-ink); font-family: var(--ui); }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; font-weight: 900; letter-spacing: -.02em; margin: 0 0 4px; }
+h2 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 48px 0 6px; }
+h2 + .sub { font-family: var(--mono); font-size: 12px; color: var(--page-muted); margin: 0 0 16px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 680px), 1fr)); gap: 24px; }
+.opt { display: grid; gap: 8px; align-content: start; }
+.opt > header { display: flex; align-items: center; gap: 10px; }
+.opt > header .k { font-family: var(--mono); font-size: 12px; font-weight: 500; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--page-ink); color: var(--page); }
+.opt.now > header .k { background: transparent; color: var(--page-muted); border: 1px dashed var(--page-muted); }
+.opt > header b { font-size: 15px; }
+.opt > header span { font-family: var(--mono); font-size: 11px; color: var(--page-muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 680px; }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+.pair.one { grid-template-columns: 1fr; }
+
+/* A phone, cropped to the part that matters. */
+.phone { background: var(--bg); color: var(--ink); border-radius: 18px; padding: 12px; display: grid; gap: 10px; justify-items: center; min-width: 0; overflow: hidden; }
+.cap { justify-self: start; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.run-top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ib { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 99px; color: var(--ink-2); flex: none; }
+.ib svg { width: 18px; height: 18px; }
+.ib.hi { background: var(--raise); }
+.segs { flex: 1; display: flex; gap: 2px; }
+.segs i { flex: 1; height: 4px; border-radius: 2px; background: var(--line-2); }
+.segs i.ok { background: var(--ink); }
+.segs i.no { background: var(--seal); }
+.cnt { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.cnt b { color: var(--ink); font-weight: 500; }
+.prompt { font-family: var(--mono); font-weight: 300; font-size: 40px; line-height: 1; letter-spacing: -.02em; background: var(--glyph-fill); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 4px 0; }
+.ans { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 15px; min-height: 26px; }
+.ans .kk { font-family: var(--jp); font-weight: 700; font-size: 22px; }
+.seal { width: 16px; height: 16px; border-radius: 3px; background: var(--seal); transform: rotate(-8deg); position: relative; flex: none; }
+.seal::before, .seal::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 2px; background: var(--bg); transform: translate(-50%, -50%) rotate(45deg); }
+.seal::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+.box { width: 210px; aspect-ratio: 1; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-2); overflow: hidden; position: relative; }
+.box .sv, .cellbox .sv { width: 100%; height: 100%; }
+.sv { display: block; color: var(--ink); overflow: visible; }
+.sv path { fill: none; stroke: currentColor; stroke-width: var(--sw, 5); stroke-linecap: round; stroke-linejoin: round; }
+.sv .sd { fill: currentColor; }
+.sv-guide rect { fill: none; stroke: none; }
+.sv-guide line { stroke: var(--line-2); stroke-width: .6; stroke-dasharray: 2 2.6; }
+.sv-ghost path { stroke: var(--muted); opacity: .3; }
+.ink path { stroke: var(--ink); }
+.ink.half path:nth-child(n+2) { display: none; }
+.w-start { fill: var(--ink); opacity: .55; }
+.keys { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 5px; width: 210px; }
+.keys.four { grid-template-columns: 1fr 1fr 1fr 1.3fr; }
+.pk { height: 36px; border-radius: 9px; background: var(--raise); font-weight: 600; font-size: 12.5px; display: grid; place-items: center; color: var(--ink); }
+.pk.ok { background: var(--go-fill); color: var(--on-ink); }
+.pk.ghosty { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+.pk.lit { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+.pk.dim { opacity: .3; }
+.none { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px dashed var(--line-2); border-radius: 8px; padding: 6px 10px; }
+.tap-hint { position: absolute; inset: auto 0 6px 0; text-align: center; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+/* Setup card */
+.field { display: grid; gap: 6px; width: 100%; }
+.lbl { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.seg { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--raise); }
+.seg button { flex: 1 1 0; min-width: 0; padding: 7px 4px; border-radius: 8px; color: var(--muted); font-family: var(--mono); font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+.seg button.cust { font-family: var(--mono); }
+.seg button.cust i { display: inline-block; width: 10px; height: 10px; position: relative; }
+.seg button.cust i::before, .seg button.cust i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); }
+.seg button.cust i::after { transform: translate(-50%, -50%) rotate(90deg); }
+.step { display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; align-items: center; }
+.step .pk { height: 40px; font-family: var(--mono); font-size: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.step b { text-align: center; font-family: var(--mono); font-size: 22px; font-weight: 400; }
+.step.inline { grid-template-columns: 40px 1fr 40px 54px; }
+.step.inline .inf { font-size: 15px; }
+.step.inline .inf.on { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.chip { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 99px; background: var(--raise); color: var(--muted); }
+.chip.on { background: var(--ink); color: var(--on-ink); }
+.slide { position: relative; height: 34px; }
+.slide .track { position: absolute; left: 0; right: 0; top: 15px; height: 4px; border-radius: 2px; background: var(--raise); }
+.slide .fill { position: absolute; left: 0; top: 15px; height: 4px; border-radius: 2px; background: var(--ink); width: 34%; }
+.slide .thumb { position: absolute; left: 34%; top: 6px; width: 22px; height: 22px; margin-left: -11px; border-radius: 99px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px rgba(0,0,0,.2); }
+.slide-row { display: grid; grid-template-columns: 1fr 52px; gap: 10px; align-items: center; }
+.slide-row b { font-family: var(--mono); font-size: 18px; font-weight: 400; text-align: right; }
+.ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--muted); }
+.card { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 12px; }
+
+/* Worksheet: printable paper */
+.paper { width: 100%; background: #fff; color: #0a0a0a; border-radius: 6px; box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 10px 30px -12px rgba(0,0,0,.3); padding: 14px 12px; display: grid; gap: 8px; --line-2: #cfcfcc; --muted: #6d6d70; --ink: #0a0a0a; }
+.paper .ph { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 8.5px; color: #6d6d70; border-bottom: 1px solid #0a0a0a; padding-bottom: 5px; }
+.paper .ph b { font-family: var(--ui); font-size: 12px; color: #0a0a0a; font-weight: 800; }
+.prow { display: grid; grid-template-columns: 26px repeat(6, 1fr); gap: 3px; align-items: center; }
+.prow .lab { display: grid; justify-items: center; gap: 1px; }
+.prow .lab span { font-family: var(--mono); font-size: 7.5px; color: #6d6d70; }
+.prow .lab .sv { width: 24px; --sw: 7; }
+.cellbox { aspect-ratio: 1; border: 1px solid #cfcfcc; position: relative; }
+.cellbox .sv { --sw: 6; }
+.solid .sv-ghost path { stroke: #0a0a0a; opacity: 1; }
+.trace .sv-ghost path { stroke: #9a9a9d; opacity: .55; }
+.frames { display: flex; gap: 2px; margin-left: 29px; }
+.frames .sv { width: 15px; --sw: 9; }
+.frames .sv .past { stroke: #b5b5b2; }
+.frames .sv .sd { fill: #cf3a22; }
+.toolbar { display: flex; gap: 6px; width: 100%; }
+.toolbar .go { flex: 1; height: 36px; border-radius: 10px; background: var(--go-fill); color: var(--on-ink); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.toolbar .go svg { width: 16px; height: 16px; }
+.toolbar .seg { flex: 1.3; }
+
+/* Worksheet: on-screen paper */
+.sheetgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.q { display: grid; gap: 3px; justify-items: center; }
+.q span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.q .cellbox { width: 100%; border-radius: 9px; background: var(--surface); border-color: var(--line-2); }
+.q.cur .cellbox { box-shadow: inset 0 0 0 1.5px var(--ink); border-color: var(--ink); }
+.q.miss .cellbox { border-color: var(--seal); box-shadow: inset 0 0 0 1.5px var(--seal); }
+.q.miss .ink path { stroke: var(--seal); }
+.q .stamp { position: absolute; top: 3px; right: 3px; transform: scale(.7); }
+.q .fix { font-family: var(--jp); font-weight: 700; font-size: 13px; color: var(--ink); }
+.score { display: flex; align-items: baseline; gap: 6px; font-family: var(--mono); }
+.score b { font-size: 26px; font-weight: 400; }
+.score span { font-size: 11px; color: var(--muted); }
+.mini-note { font-family: var(--mono); font-size: 10.5px; color: var(--page-muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+<h1>Reveal, cards, worksheet</h1>
+<p class="mini-note">Three new things, shown in light and dark at phone width. Pick per section.</p>
+
+<!-- 1 ------------------------------------------------------------------- -->
+<h2>1. Give up on a phone</h2>
+<p class="sub">Space works on a keyboard. Phones hide that footer, so today there is no way at all.</p>
+<div class="opts" id="reveal"></div>
+
+<h2>1b. After giving up in Write</h2>
+<p class="sub">Card counts as a miss, the model draws itself, then stays grey so you can trace it. Unscored.</p>
+<div class="opts" id="after"></div>
+
+<!-- 2 ------------------------------------------------------------------- -->
+<h2>2. Any number of cards</h2>
+<p class="sub">Every drill shares one Cards control. No phone keyboard: steppers or a slider.</p>
+<div class="opts" id="cards"></div>
+
+<!-- 3 ------------------------------------------------------------------- -->
+<h2>3. Worksheet</h2>
+<p class="sub">Which one do you mean?</p>
+<div class="opts" id="sheet"></div>
+</main>
+
+<script type="module">
+import { strokeSvg, strokeFrames, guideSvg } from '../../js/stroke-svg.js';
+import { BOX } from '../../js/strokes.js';
+
+const ICON = {
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.05" fill="currentColor"/></svg>',
+  // Peek: an eye drawn like the other symbols, one weight, no fill.
+  peek: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>',
+  print: '<svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-7h16v7h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 14h10v6H7z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+};
+
+const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+const boxSvg = (body, cells = 1) => `<svg class="sv" viewBox="0 0 ${BOX * cells} ${BOX}">${guideSvg(cells)}${body}</svg>`;
+// A hand-drawn-looking attempt: the model's own strokes, nudged.
+const inkOf = (kana, n = Infinity, cls = '') => {
+  const s = strokeSvg(kana, { kind: 'order' });
+  const paths = [...s.matchAll(/<path d="([^"]+)"/g)].slice(0, n).map(m => `<path d="${m[1]}" transform="translate(1.5 -1) rotate(1.5 54 54)"/>`);
+  return `<g class="ink ${cls}">${paths.join('')}</g>`;
+};
+const ghost = kana => inner(strokeSvg(kana, { kind: 'ghost' }));
+
+function runTop({ peek = false } = {}) {
+  return `<div class="run-top"><span class="ib">${ICON.x}</span><div class="segs"><i class="ok"></i><i class="ok"></i><i class="no"></i><i class="ok"></i><i></i><i></i><i></i><i></i></div><span class="cnt"><b>5</b>/8</span>${peek ? `<span class="ib hi">${ICON.peek}</span>` : ''}<span class="ib">${ICON.help}</span></div>`;
+}
+
+function phones(make, cap = '') {
+  return `<div class="pair">${['light', 'dark'].map(t => `<div class="phone ${t}">${cap ? `<span class="cap">${cap}</span>` : ''}${make(t)}</div>`).join('')}</div>`;
+}
+
+function opt(k, title, tag, body, now = false) {
+  return `<section class="opt${now ? ' now' : ''}"><header><span class="k">${k}</span><b>${title}</b><span>${tag}</span></header>${body}</section>`;
+}
+
+// ---- 1. Reveal --------------------------------------------------------------
+const writeCard = keys => `${runTop(keys === 'top')}<div class="prompt">ku</div><div class="ans"></div><div class="box">${boxSvg(inkOf('く', 0))}</div>${keys === 'top' ? `<div class="keys"><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ok">OK</span></div>` : keys === 'key' ? `<div class="keys four"><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ghosty lit">Show</span><span class="pk ok">OK</span></div>` : `<div class="keys"><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ok">OK</span></div>`}`;
+
+const padCard = keys => `${runTop(keys === 'top')}<div class="prompt" style="font-family:var(--jp);font-weight:700">し</div><div class="ans"></div>
+  <div class="keys" style="grid-template-columns:repeat(5,1fr);width:100%">${['a','k','s','t','n','h','m','y','r','w'].map(r => `<span class="pk" style="background:var(--row);color:#fff;font-family:var(--mono);height:30px">${r}</span>`).join('')}</div>
+  <div class="keys" style="grid-template-columns:1fr 1fr 1fr 1.6fr;width:100%"><span class="pk ghosty">゛</span><span class="pk ghosty">small</span>${keys === 'key' ? '<span class="pk ghosty lit">Show</span>' : '<span class="pk ghosty dim">&nbsp;</span>'}<span class="pk ok">Enter</span></div>`;
+
+document.getElementById('reveal').innerHTML = [
+  opt('-', 'Now', 'Space only', phones(() => `${writeCard('none')}<span class="none">no reveal on a phone</span>`), true),
+  opt('A', 'Show key', 'next to OK / Enter in each input', phones(() => writeCard('key'), 'Write') + phones(() => padCard('key'), 'Read, Pad')),
+  opt('B', 'Eye in the top bar', 'same place in every drill', phones(() => writeCard('top'), 'Write') + phones(() => padCard('top'), 'Read, Pad')),
+].join('');
+
+// ---- 1b. After ----------------------------------------------------------------
+const after = (traced) => `${runTop()}<div class="prompt">ku</div><div class="ans"><i class="seal"></i><span class="kk">く</span><span>ku</span></div>
+  <div class="box">${boxSvg(ghost('く') + (traced ? inkOf('く') : `<circle class="w-start" cx="72" cy="13" r="4.2"/>`))}</div>
+  <div class="keys"><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ok">Next</span></div>`;
+document.getElementById('after').innerHTML = [
+  opt('1', 'Model in grey', 'trace it, any number of times', phones(() => after(false), 'right after Show')),
+  opt('2', 'Traced', 'Next when done, or tap the box', phones(() => after(true), 'traced over')),
+].join('');
+
+// ---- 2. Cards ------------------------------------------------------------------
+const cardsField = inner => `<div class="card"><div class="field"><span class="lbl">Seconds</span><div class="seg"><button>∞</button><button>2</button><button>3</button><button class="on">5</button><button>8</button></div></div>${inner}<div class="toolbar"><span class="go">Start</span></div></div>`;
+const nowCards = `<div class="field"><span class="lbl">Cards</span><div class="seg"><button>20</button><button class="on">30</button><button>50</button><button>100</button><button>∞</button></div></div>`;
+const cardsA = `<div class="field"><span class="lbl">Cards</span><div class="seg"><button>20</button><button>30</button><button>50</button><button>100</button><button>∞</button><button class="on cust">45</button></div>
+  <div class="step"><span class="pk">−</span><b>45</b><span class="pk">+</span></div></div>`;
+const cardsB = `<div class="field"><span class="lbl">Cards</span><div class="step inline"><span class="pk">−</span><b>45</b><span class="pk">+</span><span class="pk inf">∞</span></div>
+  <div class="chips"><span class="chip">10</span><span class="chip">20</span><span class="chip">30</span><span class="chip">50</span><span class="chip">100</span><span class="chip">All 46</span></div></div>`;
+const cardsC = `<div class="field"><span class="lbl">Cards</span><div class="slide-row"><div class="slide"><div class="track"></div><div class="fill"></div><div class="thumb"></div></div><b>45</b></div>
+  <div class="ticks"><span>5</span><span>50</span><span>100</span><span>150</span><span>∞</span></div></div>`;
+document.getElementById('cards').innerHTML = [
+  opt('-', 'Now', 'five presets', phones(() => cardsField(nowCards)), true),
+  opt('A', 'Presets + your own', 'sixth key opens − / + (hold to run)', phones(() => cardsField(cardsA))),
+  opt('B', 'Stepper + chips', 'chips jump, − / + fine-tune, All = each kana once', phones(() => cardsField(cardsB))),
+  opt('C', 'Slider', '5 to 150, then ∞', phones(() => cardsField(cardsC))),
+].join('');
+
+// ---- 3. Worksheet ----------------------------------------------------------------
+const paperRow = (kana, ro) => `<div class="prow"><div class="lab">${strokeSvg(kana, { kind: 'order' })}<span>${ro}</span></div>
+  ${[0, 1, 2, 3, 4, 5].map(i => `<div class="cellbox">${boxSvg(i < 3 ? `<g class="${i ? 'trace' : 'solid'}"${i === 2 ? ' style="opacity:.5"' : ''}>${inner(strokeSvg(kana, { kind: 'ghost' }))}</g>` : '')}</div>`).join('')}</div>`;
+const paper = `<div class="paper"><div class="ph"><b>あ row</b><span>Kuro · name ______</span></div>
+  <div class="frames">${strokeFrames('あ')}</div>${paperRow('あ', 'a')}${paperRow('い', 'i')}${paperRow('う', 'u')}${paperRow('え', 'e')}${paperRow('お', 'o')}</div>`;
+const printSheet = () => `<div class="toolbar"><div class="seg"><button class="on">Trace</button><button>Blank</button><button>Test</button></div><span class="go">${ICON.print}Print</span></div>${paper}`;
+
+const qs = [['ka', 'か'], ['shi', 'し'], ['tsu', 'つ'], ['ne', 'ね'], ['me', 'め'], ['ho', 'ほ'], ['yu', 'ゆ'], ['ri', 'り'], ['wo', 'を']];
+const onScreen = checked => `${runTop()}<div class="sheetgrid">${qs.map(([r, k], i) => {
+  const wrote = checked || i < 4;
+  const miss = checked && (k === 'め');
+  const ink = miss ? inkOf('ぬ', Infinity) : wrote ? inkOf(k) : '';
+  return `<div class="q${!checked && i === 4 ? ' cur' : ''}${miss ? ' miss' : ''}"><div class="cellbox">${boxSvg(ink)}${miss ? '<i class="seal stamp"></i>' : ''}</div><span>${miss ? `<b class="fix">め</b> ${r}` : r}</span></div>`;
+}).join('')}</div>
+  ${checked ? `<div class="score"><b>8</b><span>/ 9</span></div>` : `<div class="toolbar"><span class="go">Check</span></div>`}`;
+
+document.getElementById('sheet').innerHTML = [
+  opt('A', 'Printable sheet', 'paper: stroke order, trace, then blank boxes', phones(printSheet).replace('class="pair"', 'class="pair"')),
+  opt('B', 'On-screen test page', 'a page of prompts, write them all, Check once', phones(() => onScreen(false), 'writing') + phones(() => onScreen(true), 'checked')),
+  opt('C', 'Both', 'B on screen, and a Print key that gives A', `<p class="mini-note">The on-screen page from B with a print key next to Check; printing gives the paper from A.</p>`),
+].join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kuro box size</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;900&family=Martian+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root { --ui: 'Schibsted Grotesk', ui-sans-serif, sans-serif; --mono: 'Martian Mono', ui-monospace, monospace; --jp: 'Zen Kaku Gothic New', sans-serif; --page: #e9e9e7; --page-ink: #0a0a0a; --page-muted: #6d6d70; }
+.light { --bg: #f5f5f4; --surface: #ffffff; --raise: #ececea; --ink: #0a0a0a; --ink-2: #2e2e30; --muted: #6d6d70; --line: #e0e0dd; --line-2: #cfcfcc; --seal: #cf3a22; --on-ink: #fff; --go-fill: linear-gradient(180deg, #2a2a2c 0%, #050505 100%); --glyph-fill: linear-gradient(180deg, #000 38%, #5c5c60 100%); }
+.dark { --bg: #050505; --surface: #111112; --raise: #1b1b1d; --ink: #f4f4f2; --ink-2: #d6d6d3; --muted: #9d9da1; --line: #232326; --line-2: #333337; --seal: #ff5236; --on-ink: #050505; --go-fill: linear-gradient(180deg, #ffffff 0%, #c9c9c6 100%); --glyph-fill: linear-gradient(180deg, #ffffff 36%, #85858b 100%); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--page-ink); font-family: var(--ui); }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 28px; font-weight: 900; letter-spacing: -.02em; margin: 0 0 4px; }
+.mini-note { font-family: var(--mono); font-size: 11px; color: var(--page-muted); line-height: 1.5; margin: 0 0 24px; }
+.opt { display: grid; gap: 8px; margin-bottom: 32px; }
+.opt > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.opt > header .k { font-family: var(--mono); font-size: 12px; font-weight: 500; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--page-ink); color: var(--page); }
+.opt.now > header .k { background: transparent; color: var(--page-muted); border: 1px dashed var(--page-muted); }
+.opt > header b { font-size: 15px; }
+.opt > header span { font-family: var(--mono); font-size: 11px; color: var(--page-muted); }
+.phones { display: flex; gap: 10px; flex-wrap: wrap; }
+.phone { width: 260px; height: 520px; background: var(--bg); color: var(--ink); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; position: relative; }
+.cap { align-self: flex-start; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.top { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ib { width: 26px; height: 26px; display: grid; place-items: center; color: var(--ink-2); }
+.ib svg { width: 16px; height: 16px; }
+.segs { flex: 1; height: 3px; border-radius: 2px; background: var(--line-2); }
+.prompt { font-family: var(--mono); font-weight: 300; font-size: 34px; line-height: 1; background: var(--glyph-fill); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 4px 0; }
+.spacer { flex: 1; }
+.box { width: var(--b); aspect-ratio: 1; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-2); position: relative; flex: none; }
+.box .sv { width: 100%; height: 100%; display: block; color: var(--ink); }
+.sv path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.sv-guide rect { fill: none; stroke: none; }
+.sv-guide line { stroke: var(--line-2); stroke-width: .6; stroke-dasharray: 2 2.6; }
+.grip { position: absolute; right: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
+.grip svg { width: 14px; height: 14px; }
+.grip.drag { background: var(--raise); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+.ghostbox { position: absolute; border: 1.5px dashed var(--muted); border-radius: 14px; pointer-events: none; }
+.keys { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 5px; width: max(var(--b), 190px); flex: none; }
+.keys.four { grid-template-columns: 34px 1fr 1fr 1.4fr; }
+.pk { height: 34px; border-radius: 9px; background: var(--raise); font-weight: 600; font-size: 12px; display: grid; place-items: center; color: var(--ink); }
+.pk svg { width: 16px; height: 16px; }
+.pk.ok { background: var(--go-fill); color: var(--on-ink); }
+.pk.lit { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); }
+.dots { display: flex; gap: 3px; justify-content: center; }
+.dots i { width: 4px; height: 4px; border-radius: 9px; background: var(--line-2); }
+.dots i.on { background: var(--ink); }
+.card { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+.seg { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--raise); }
+.seg span { flex: 1; display: grid; place-items: center; padding: 6px 2px; border-radius: 8px; color: var(--muted); height: 34px; }
+.seg span.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+.seg i { display: block; border: 1.4px solid currentColor; border-radius: 3px; }
+.mini { width: 100%; display: grid; place-items: center; padding: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Writing box size</h1>
+<p class="mini-note">Phone, light and dark. Size is remembered on the device and used everywhere the box appears (Write, Draw, Worksheet, the chart's practice).</p>
+<div id="opts"></div>
+</main>
+<script type="module">
+import { strokeSvg, guideSvg } from '../../js/stroke-svg.js';
+const ICON = {
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>',
+  // Size: two corner brackets, the box's own corners pulled apart.
+  size: '<svg viewBox="0 0 24 24"><path d="M4 10V4h6M20 14v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 10l-5-5M14 14l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  grip: '<svg viewBox="0 0 24 24"><path d="M20 9L9 20M20 15l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const inner = s => s.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+const ink = `<g transform="translate(14 14) scale(.74)">${inner(strokeSvg('か', { kind: 'order' })).replace(/style="opacity:[^"]*"/g, '')}</g>`;
+const box = (b, extra = '') => `<div class="box" style="--b:${b}px"><svg class="sv" viewBox="0 0 109 109">${guideSvg(1)}${ink}</svg>${extra}</div>`;
+const top = `<div class="top"><span class="ib">${ICON.x}</span><div class="segs"></div><span class="ib"></span></div><div class="prompt">ka</div><div class="spacer"></div>`;
+const phone = (theme, cap, body) => `<div class="phone ${theme}"><span class="cap">${cap}</span>${body}</div>`;
+const pair = (cap, body) => ['light', 'dark'].map(t => phone(t, cap, body)).join('');
+const keys3 = b => `<div class="keys" style="--b:${b}px"><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ok">OK</span></div>`;
+
+const sizeKey = (b, n) => `${top}${box(b)}<div class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div><div class="keys four" style="--b:${b}px"><span class="pk lit">${ICON.size}</span><span class="pk">Undo</span><span class="pk">Clear</span><span class="pk ok">OK</span></div>`;
+const gripPhone = (b, dragging) => `${top}<div style="position:relative">${box(b, `<span class="grip${dragging ? ' drag' : ''}">${ICON.grip}</span>`)}${dragging ? `<div class="ghostbox" style="left:0;top:0;width:${b + 30}px;height:${b + 30}px"></div>` : ''}</div>${keys3(b)}`;
+const segSizes = on => `<div class="seg">${[12, 15, 18, 21].map((s, i) => `<span class="${i === on ? 'on' : ''}"><i style="width:${s}px;height:${s}px"></i></span>`).join('')}</div>`;
+const settings = on => `<div class="card"><span class="lbl">Box</span>${segSizes(on)}</div><div class="mini">${box(on === 0 ? 150 : 220)}</div>`;
+
+const opts = [
+  ['-', 'Now', 'one size, set by the screen', pair('Write', `${top}${box(206)}${keys3(206)}`), true],
+  ['A', 'Size key', 'next to Undo; each tap steps S M L XL, dots show where you are', pair('small', sizeKey(150, 0)) + pair('extra large', sizeKey(232, 3))],
+  ['B', 'Corner grip', 'drag the box corner, any size in between', pair('small', gripPhone(150, false)) + pair('dragging', gripPhone(176, true))],
+  ['C', 'Setting', 'Box: S M L XL in Settings and in the setup of drills that write', pair('Settings', `<div class="spacer"></div>${settings(0)}<div class="spacer"></div>`) + pair('Settings', `<div class="spacer"></div>${settings(3)}<div class="spacer"></div>`)],
+];
+document.getElementById('opts').innerHTML = opts.map(([k, t, tag, body, now]) => `<section class="opt${now ? ' now' : ''}"><header><span class="k">${k}</span><b>${t}</b><span>${tag}</span></header><div class="phones">${body}</div></section>`).join('');
+</script>
+</body>
+</html>

@@ -247,3 +247,19 @@ export function writeAccepts(item, prompt) {
 export function writeMs(ms, strokes) {
   return Math.round((ms * 2500) / (1500 + 900 * strokes));
 }
+
+// ---- Run length --------------------------------------------------------------
+// The Cards presets, and the stepper for a number of your own: fine steps
+// for short runs, coarser ones as the run gets long.
+
+export const LENGTHS = [20, 30, 50, 100, 0];
+export const LENGTH_MIN = 1;
+export const LENGTH_MAX = 500;
+
+export function stepLength(n, dir) {
+  const v = Math.round(Number(n)) || 0;
+  const step = dir > 0 ? (v < 20 ? 1 : v < 100 ? 5 : 10) : (v <= 20 ? 1 : v <= 100 ? 5 : 10);
+  // Coarse steps land on round numbers: 23 goes up to 25, down to 20.
+  const next = dir > 0 ? Math.floor(v / step) * step + step : Math.ceil(v / step) * step - step;
+  return Math.min(LENGTH_MAX, Math.max(LENGTH_MIN, next));
+}

@@ -64,8 +64,9 @@ Avoid:
 - Untouched component-library defaults
 - Dashboard previews scattered around
 
-Fonts: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Zen Kaku Gothic
-New (kana; Mincho, Klee One, Zen Maru as options). No generic system-only
+Fonts: Schibsted Grotesk (UI), Martian Mono (romaji, numbers), Klee One (kana,
+the textbook face; Zen Kaku Gothic New, Mincho, Zen Maru as options). Every
+kana follows the chosen face; only the 黒 mark stays Zen Kaku Gothic New. No generic system-only
 stacks.
 
 ## Rule 3: Phones are first-class

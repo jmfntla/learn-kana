@@ -79,6 +79,14 @@ export const TOPICS = {
       [row(`<span class="dchip">Loose</span>`, `<span class="dchip">Normal</span>`, `<span class="dchip">Tight</span>`), 'Too strict? Loosen the shape check'],
     ],
   },
+  sheet: {
+    title: 'Worksheet',
+    steps: [
+      [row(still('か'), still('か', { kind: 'ghost' }), still('か', { kind: 'ghost' }), emptyBox, emptyBox), 'Every kana in the row, repeated'],
+      [row(`<span class="dgb"><i class="m"></i><i class="m"></i><i></i><i></i></span>`, `<span class="dgb"><i class="m"></i><i class="m"></i><i class="m"></i><i class="m"></i></span>`, `<span class="dgb"><i></i><i></i><i></i><i></i></span>`), 'Guide: how many boxes show the model'],
+      [row(`<span class="dpeek"><svg><use href="#i-peek"/></svg></span>`, ar, still('か', { kind: 'ghost' })), 'Stuck? Show it and trace'],
+    ],
+  },
   draw: {
     title: 'Writing box',
     steps: [
@@ -86,6 +94,7 @@ export const TOPICS = {
       [row(still('ゃ', { kind: 'order' })), 'Small kana sit low and left'],
       [row(still('き', { kind: 'order' }), still('ゃ', { kind: 'order' })), 'One box per kana'],
       [row(k('Enter')), 'Submit, or wait a moment'],
+      [row(`<span class="dpeek"><svg><use href="#i-peek"/></svg></span>`, '<span class="dor">or</span>', k('Space'), ar, still('か', { kind: 'ghost' })), 'Show the answer, then trace it'],
     ],
   },
   keys: {
@@ -93,7 +102,7 @@ export const TOPICS = {
     steps: [
       [row(k('s'), k('h'), k('i'), `<span class="dok">&#10003;</span>`), 'Right answers submit themselves'],
       [row(k('Enter')), 'Submit a guess'],
-      [row(k('Space')), 'Show the answer'],
+      [row(k('Space'), '<span class="dor">or</span>', `<span class="dpeek"><svg><use href="#i-peek"/></svg></span>`), 'Show the answer'],
       [row(k('Esc')), 'End the run'],
     ],
   },
@@ -191,7 +200,7 @@ export const TOPICS = {
   },
 };
 
-export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'write', 'draw', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
+export const TOPIC_ORDER = ['setup', 'recall', 'reverse', 'words', 'spell', 'write', 'sheet', 'draw', 'keys', 'pad', 'board', 'rows', 'pick', 'spell-keys', 'spell-pad', 'tiles', 'levels', 'chart', 'stats'];
 
 export function renderTopic(id, max = Infinity) {
   const t = TOPICS[id];
@@ -199,7 +208,7 @@ export function renderTopic(id, max = Infinity) {
   return `<ol class="steps">${t.steps.slice(0, max).map(([demo, line], i) => `<li style="--i:${i}">${demo}<span class="sline">${line}</span></li>`).join('')}</ol>`;
 }
 
-// The five drills on the chooser. Lines stay at 6 words or fewer; the
+// The six drills on the chooser. Lines stay at 6 words or fewer; the
 // example carries the explanation.
 const TO_EX = '<i class="to" role="img" aria-label="to"></i>';
 export const MODES = [
@@ -208,4 +217,5 @@ export const MODES = [
   { id: 'words', name: 'Words', line: 'Read whole words.', ex: `<i class="jp">ねこ</i>${TO_EX}neko` },
   { id: 'spell', name: 'Spell', line: 'Write the word in kana.', ex: `koohii${TO_EX}<i class="jp">コーヒー</i>` },
   { id: 'write', name: 'Write', line: 'Write it, stroke by stroke.', ex: `ka${TO_EX}<i class="mc-sv">${strokeSvg('か', { kind: 'anim', speed: 0.8 })}</i>` },
+  { id: 'sheet', name: 'Worksheet', line: 'A row, again and again.', ex: `<i class="mc-sv">${strokeSvg('あ', { guide: true })}</i><i class="mc-sv">${strokeSvg('あ', { kind: 'ghost', guide: true })}</i><i class="mc-sv">${strokeSvg('あ', { kind: 'ghost', guide: true, cls: 'faint' })}</i>` },
 ];
