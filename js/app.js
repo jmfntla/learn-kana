@@ -1,7 +1,7 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, DAKUTEN, HANDAKUTEN, PAD_ROWS, SMALL_KANA, padCells, decompose } from './data.js';
 import { isCorrect, guessItem, wordCorrect, wordPrefix, tokenize } from './romaji.js';
 import { padReach, padTiles, padSmalls, withPadMark, withPadSmall, padWaits } from './tappad.js';
-import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs, LENGTHS, stepLength } from './engine.js';
+import { poolFor, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs, LENGTHS, stepLength } from './engine.js';
 import { createSheet, cellStage, traceCount, lineResult } from './sheet.js';
 import * as store from './store.js';
 import { speak, primeVoices, canSpeak } from './speech.js';
@@ -24,7 +24,6 @@ const data = store.load();
 const S = data.settings;
 const coarse = window.matchMedia('(pointer: coarse)');
 
-let pickerGroup = 'gojuon';
 let chartScript = 'h';
 let chartRow = null; // row key picked in the chart search strip
 
@@ -151,8 +150,7 @@ function activeScripts() {
 }
 
 function currentPool() {
-  const on = activeScripts();
-  return buildPool({ h: on.includes('h') ? sel('h') : new Set(), k: on.includes('k') ? sel('k') : new Set() });
+  return poolFor(selectionSets(), S.groups, activeScripts());
 }
 
 // Reading and writing levels are kept apart; `src` picks which.
@@ -171,24 +169,34 @@ function renderPicker() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', String(on));
   });
-  $('#cnt-h').textContent = buildPool({ h: sel('h'), k: new Set() }).length;
-  $('#cnt-k').textContent = buildPool({ h: new Set(), k: sel('k') }).length;
+  $('#cnt-h').textContent = poolFor(selectionSets(), S.groups, ['h']).length;
+  $('#cnt-k').textContent = poolFor(selectionSets(), S.groups, ['k']).length;
 
   const scripts = activeScripts();
   const groupsEl = $('#groups');
   groupsEl.innerHTML = '';
   const shown = GROUPS.filter(g => scripts.some(sc => groupRows(sc, g.id).length));
-  if (!shown.some(g => g.id === pickerGroup)) pickerGroup = 'gojuon';
   for (const g of shown) {
+    const enabled = S.groups.includes(g.id);
     const total = scripts.reduce((n, sc) => n + groupRows(sc, g.id).length, 0);
-    const on = scripts.reduce((n, sc) => n + groupRows(sc, g.id).filter(r => sel(sc).has(r)).length, 0);
+    const on = enabled ? scripts.reduce((n, sc) => n + groupRows(sc, g.id).filter(r => sel(sc).has(r)).length, 0) : 0;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chip' + (g.id === pickerGroup ? ' on' : '');
+    b.className = 'chip' + (enabled ? ' on' : '');
+    b.setAttribute('aria-pressed', String(enabled));
     b.innerHTML = `${esc(g.label)} <span class="frac">${on}/${total}</span>`;
     b.addEventListener('click', () => {
-      pickerGroup = g.id;
-      renderPicker();
+      if (enabled) S.groups = S.groups.filter(id => id !== g.id);
+      else {
+        S.groups = [...S.groups, g.id];
+        for (const script of scripts) {
+          const rows = groupRows(script, g.id);
+          const set = sel(script);
+          if (!rows.some(r => set.has(r))) data.selection[script] = [...set, ...rows];
+        }
+      }
+      store.save();
+      renderDrill();
     });
     groupsEl.appendChild(b);
   }
@@ -196,8 +204,8 @@ function renderPicker() {
   const rowsEl = $('#rows');
   rowsEl.innerHTML = '';
   for (const script of scripts) {
-    const rows = groupRows(script, pickerGroup);
-    if (!rows.length) continue;
+    const groups = shown.filter(g => S.groups.includes(g.id) && groupRows(script, g.id).length);
+    if (!groups.length) continue;
     if (scripts.length > 1) {
       const h = document.createElement('div');
       h.className = 'rows-sec';
@@ -205,26 +213,32 @@ function renderPicker() {
       rowsEl.appendChild(h);
     }
     const chosen = sel(script);
-    for (const rowId of rows) {
-      const cells = rowCells(rowId, script);
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
-      b.setAttribute('aria-pressed', String(chosen.has(rowId)));
-      const slots = cells.map(c => c
-        ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, WRITING.has(S.mode) ? data.write : data.stats)}%"></i></span>`
-        : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
-      b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
-      b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
-      b.addEventListener('click', () => {
-        const set = sel(script);
-        if (set.has(rowId)) set.delete(rowId);
-        else set.add(rowId);
-        data.selection[script] = [...set];
-        store.save();
-        renderDrill();
-      });
-      rowsEl.appendChild(b);
+    for (const g of groups) {
+      const h = document.createElement('div');
+      h.className = 'rows-sec';
+      h.textContent = g.label;
+      rowsEl.appendChild(h);
+      for (const rowId of groupRows(script, g.id)) {
+        const cells = rowCells(rowId, script);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'row' + (chosen.has(rowId) ? ' on' : '');
+        b.setAttribute('aria-pressed', String(chosen.has(rowId)));
+        const slots = cells.map(c => c
+          ? `<span class="row-c"><b>${c.kana}</b><i style="--m:${masteryPct(c, WRITING.has(S.mode) ? data.write : data.stats)}%"></i></span>`
+          : '<span class="row-c gap"><b>.</b><i></i></span>').join('');
+        b.innerHTML = `<span class="row-l">${esc(ROW_META.get(rowId).label)}</span><span class="row-k">${slots}</span><span class="box"></span>`;
+        b.setAttribute('aria-label', `${ROW_META.get(rowId).label} row: ${cells.filter(Boolean).map(c => c.kana).join(' ')}`);
+        b.addEventListener('click', () => {
+          const set = sel(script);
+          if (set.has(rowId)) set.delete(rowId);
+          else set.add(rowId);
+          data.selection[script] = [...set];
+          store.save();
+          renderDrill();
+        });
+        rowsEl.appendChild(b);
+      }
     }
   }
 }
@@ -232,7 +246,9 @@ function renderPicker() {
 function setVisibleRows(on) {
   for (const script of activeScripts()) {
     const set = sel(script);
-    for (const r of groupRows(script, pickerGroup)) on ? set.add(r) : set.delete(r);
+    for (const g of GROUPS.filter(g => S.groups.includes(g.id))) {
+      for (const r of groupRows(script, g.id)) on ? set.add(r) : set.delete(r);
+    }
     data.selection[script] = [...set];
   }
   store.save();
@@ -335,7 +351,7 @@ function markSeg(id, value) {
 }
 
 function weakItems(limit = 20) {
-  return ITEMS
+  return currentPool()
     .filter(i => data.stats[i.id] && data.stats[i.id].seen && data.stats[i.id].box < 3)
     .sort((a, b) => data.stats[a.id].box - data.stats[b.id].box || data.stats[b.id].ms - data.stats[a.id].ms)
     .slice(0, limit);
@@ -1126,7 +1142,7 @@ function renderChoices() {
 }
 
 // Full chart: every kana of the card's script in the groups being drilled,
-// laid out like the chart (one column per consonant row). Base is always in.
+// laid out like the chart (one column per consonant row).
 const BOARD_LAYOUT = {
   gojuon: { pos: { y: [0, 2, 4], w: [0, 4], nn: [0] } },
   dakuten: {},
@@ -1136,7 +1152,6 @@ const BOARD_LAYOUT = {
 
 function boardGroups(card) {
   const inPlay = new Set(run.session.deck.filter(i => i.script === card.script).map(i => i.group));
-  inPlay.add('gojuon');
   return GROUPS.map(g => g.id).filter(g => inPlay.has(g) && rowsForScript(card.script).some(r => ROW_META.get(r).group === g));
 }
 
@@ -1164,7 +1179,7 @@ function boardGroupHtml(script, group) {
 function renderBoard(card) {
   const groups = boardGroups(card);
   const el = $('#board');
-  const tab = run.boardTab && groups.includes(run.boardTab) && run.boardScript === card.script ? run.boardTab : 'gojuon';
+  const tab = run.boardTab && groups.includes(run.boardTab) && run.boardScript === card.script ? run.boardTab : groups[0];
   run.boardTab = tab;
   run.boardScript = card.script;
   const tabs = groups.length > 1

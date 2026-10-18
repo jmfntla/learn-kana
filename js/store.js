@@ -5,6 +5,7 @@ const KEY = 'kuro.v1';
 export const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
   scripts: 'h', // which script the row picker drills: h | k | both
+  groups: ['gojuon'], // enabled row groups, shared by both scripts
   font: 'textbook', // gothic | mincho | textbook | round
   fontDefault: 'textbook', // the default face this record has been moved to (see migrate)
   mode: 'recall', // recall | reverse | words | spell | write

@@ -1,13 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, BY_KANA } from '../js/data.js';
-import { buildPool, readingPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX, stageFor, writeAccepts, writeMs } from '../js/engine.js';
+import { buildPool, poolFor, readingPool, grade, createSession, choicesFor, makeRng, summarize, wordsFor, confusionKey, MAX_BOX, stageFor, writeAccepts, writeMs } from '../js/engine.js';
 
 const pool = buildPool({ h: new Set(['a', 'k']), k: new Set() });
 
 test('buildPool picks the chosen rows only', () => {
   assert.equal(pool.length, 10);
   assert.ok(pool.every(i => i.script === 'h'));
+});
+
+test('poolFor combines enabled groups and scripts without hidden selections', () => {
+  const selection = { h: new Set(['a', 'g', 'ky', 'old', 'lf']), k: new Set(['k', 'z', 'sh', 'lf']) };
+  const groups = ['gojuon', 'dakuten', 'yoon'];
+  const both = poolFor(selection, groups, ['h', 'k']);
+  assert.equal(both.length, 26);
+  assert.deepEqual(new Set(both.map(i => i.group)), new Set(groups));
+  assert.deepEqual(new Set(both.map(i => i.row)), new Set(['a', 'g', 'ky', 'k', 'z', 'sh']));
+  assert.equal(poolFor(selection, groups, ['h']).length, 13);
+  assert.equal(poolFor(selection, groups, ['k']).length, 13);
+  assert.deepEqual(poolFor(selection, [], ['h', 'k']), []);
+  assert.deepEqual(poolFor(selection, groups, []), []);
+  assert.deepEqual(poolFor(selection, ['loan'], ['h']), []);
+  assert.equal(poolFor(selection, ['loan'], ['h', 'k']).length, 4);
+  const withoutDakuten = poolFor(selection, ['gojuon', 'yoon'], ['h', 'k']);
+  assert.equal(withoutDakuten.length, 16);
+  assert.ok(withoutDakuten.every(i => i.group !== 'dakuten'));
+  assert.deepEqual(poolFor({ h: new Set(), k: new Set() }, groups, ['h', 'k']), []);
+  assert.ok(selection.h.has('old'), 'disabled groups keep their row selections');
 });
 
 test('grade: fast right answers climb, misses drop two boxes', () => {

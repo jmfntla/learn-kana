@@ -54,6 +54,8 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 
 Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless, or your own number), order (Smart, Shuffle, Chart).
 
+**Kana picker**: Read, Find, Write and Worksheet share the row picker. Group chips toggle any combination of Base, Dakuten, Yoon, Yoon dakuten, Loanword, Loanword rare and Obsolete, with Base enabled by default. The combination persists across scripts; unavailable groups are ignored for that script. Enabled groups show their rows in inventory order under group labels, separately for each active script. Rows toggle individually; All and None affect every enabled group's rows. Enabling a group selects all its rows for each active script with none selected in that group. Disabling a group keeps its row selections but hides and excludes them from drills, counts and chip fractions. Weakest drills use only the current pool.
+
 **Cards, your own number**: a sixth key after the presets (drawn `+`). Picking it shows the number and a `−` / `+` stepper under the presets, no phone keyboard needed. Steps of 1 up to 20, 5 up to 100, 10 beyond, landing on round numbers; holding a key keeps stepping, faster the longer it is held. Range 1 to 500. The number is kept (`lengthOwn`) while a preset is picked. Applies to Read, Find, Words, Spell and Write.
 
 **Show the answer**: Space on a keyboard, or the eye in the run's top bar (phones have no Space key, and the key hints are hidden there). Either one gives up the card: it counts as a miss and the answer shows. In a writing box (Write, and Draw in Find and Spell) the model then draws itself once in grey and stays to trace over freely: nothing is checked, a dot marks where the next stroke starts, Undo and Clear work, and the OK key reads **Next**. Next, Enter or Space moves on; nothing advances by itself.
@@ -86,7 +88,7 @@ Pad, Row, then kana and the Kana pad all build a kana the way it is written: a c
 The tap model above with readings on the keys: s gives sa shi su se so, small gives a i u e o ya yu yo. Words mode adds a long-mark key and delete; a kana joins the word when the next one starts, and the first impossible syllable counts as a miss.
 
 ### Full chart (romaji to kana)
-Every kana of the card's script, laid out like the chart (one column per consonant row). The base 46 are always there; Dakuten, Yoon, Small, Extended and Archaic appear as tabs when those rows are in play, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. ぢ also counts for "ji", with the し ゛ = じ chip.
+Every kana of the card's script in the groups being drilled, laid out like the chart (one column per consonant row). Only groups in the session deck appear as tabs, so the learner has to find the group too. A miss lights up the right kana and the wrong pick, switching tabs if needed. ぢ also counts for "ji", with the し ゛ = じ chip.
 
 ### Row, then kana (romaji to kana on phones)
 The tap model above with kana on the keys, rows and kana on one screen. A miss fills the right row, kana, mark and small key, and outlines the ones given.

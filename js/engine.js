@@ -29,6 +29,10 @@ export function buildPool(selection) {
   return ITEMS.filter(i => selection[i.script] && selection[i.script].has(i.row));
 }
 
+export function poolFor(selection, groups, scripts) {
+  return buildPool(selection).filter(i => groups.includes(i.group) && scripts.includes(i.script));
+}
+
 // A reading as the prompt ("ji", or heard) means the usual kana: じ, not ぢ.
 // Kana with a usual twin are left to drills that show the kana itself.
 export function readingPool(pool) {
