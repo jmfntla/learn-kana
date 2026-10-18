@@ -1,7 +1,7 @@
 import { ITEMS, BY_ID, BY_KANA, GROUPS, ROW_META, rowCells, rowsForScript, DAKUTEN, HANDAKUTEN, PAD_ROWS, SMALL_KANA, padCells, decompose } from './data.js';
 import { isCorrect, guessItem, wordCorrect, wordPrefix, tokenize } from './romaji.js';
 import { padReach, padTiles, padSmalls, withPadMark, withPadSmall, padWaits } from './tappad.js';
-import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs, LENGTHS, stepLength } from './engine.js';
+import { buildPool, readingPool, createSession, grade, summarize, choicesFor, confusionKey, lookalikesOf, MAX_BOX, stageFor, writeAccepts, writeMs } from './engine.js';
 import { createSheet, cellStage, traceCount, lineResult } from './sheet.js';
 import * as store from './store.js';
 import { speak, primeVoices, canSpeak } from './speech.js';
@@ -284,41 +284,40 @@ function bindSeg(id, key, parse = v => v) {
   }));
 }
 bindSeg('opt-input', 'input');
-bindSeg('opt-timer', 'timer', Number);
 bindSeg('opt-reps', 'sheetReps', Number);
 bindSeg('opt-guide', 'sheetGuide');
 
-// Cards: the presets, or a number of your own set with − and +.
-$$('#opt-length button').forEach(b => b.addEventListener('click', () => {
-  S.length = b.dataset.v === 'own' ? S.lengthOwn : Number(b.dataset.v);
+// Seconds: untimed, or a number of your own set with − and +.
+$$('#opt-timer button').forEach(b => b.addEventListener('click', () => {
+  S.timer = b.dataset.v === 'own' ? S.timerOwn : 0;
   store.save();
   renderLaunch();
 }));
 // Holding a step key keeps stepping, faster the longer it is held.
 let stepHold = 0;
-function lengthStep(dir) {
-  S.lengthOwn = stepLength(S.lengthOwn, dir);
-  S.length = S.lengthOwn;
-  $('#len-n').textContent = S.length;
-  $('#len-own').textContent = S.length;
+function timerStep(dir) {
+  S.timerOwn = Math.min(60, Math.max(1, S.timerOwn + dir));
+  S.timer = S.timerOwn;
+  $('#timer-n').textContent = S.timer;
+  $('#timer-own').textContent = S.timer;
   $('#dock-opt').textContent = dockText(effectiveInput());
 }
 function stopStep() {
   clearTimeout(stepHold);
   store.save();
 }
-$$('#len-step [data-step]').forEach(b => {
+$$('#timer-step [data-step]').forEach(b => {
   const dir = Number(b.dataset.step);
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
-    lengthStep(dir);
+    timerStep(dir);
     let wait = 420;
-    const again = () => { lengthStep(dir); wait = Math.max(60, wait * 0.8); stepHold = setTimeout(again, wait); };
+    const again = () => { timerStep(dir); wait = Math.max(60, wait * 0.8); stepHold = setTimeout(again, wait); };
     stepHold = setTimeout(again, wait);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stopStep);
   // Keyboard: Enter or Space on a focused key steps once.
-  b.addEventListener('click', e => { if (e.detail === 0) { lengthStep(dir); store.save(); } });
+  b.addEventListener('click', e => { if (e.detail === 0) { timerStep(dir); store.save(); } });
 });
 bindSeg('opt-order', 'order');
 bindSeg('opt-stage', 'writeStage');
@@ -357,12 +356,11 @@ function confusionPool(pair) {
 
 function renderLaunch() {
   const pool = currentPool();
-  markSeg('opt-timer', S.timer);
-  const own = !LENGTHS.includes(S.length);
-  markSeg('opt-length', own ? 'own' : S.length);
-  $('#len-own').innerHTML = own ? String(S.length) : '<i class="plus" aria-hidden="true"></i>';
-  $('#len-step').hidden = !own;
-  $('#len-n').textContent = S.lengthOwn;
+  const own = S.timer > 0;
+  markSeg('opt-timer', own ? 'own' : 0);
+  $('#timer-own').innerHTML = own ? String(S.timer) : '<i class="plus" aria-hidden="true"></i>';
+  $('#timer-step').hidden = !own;
+  $('#timer-n').textContent = S.timerOwn;
   markSeg('opt-order', S.order);
   const input = effectiveInput();
   const spell = S.mode === 'spell';
@@ -376,7 +374,6 @@ function renderLaunch() {
   $('#field-guide').hidden = !sheet;
   // A worksheet covers its rows once, in chart order, untimed.
   $('#field-timer').hidden = sheet;
-  $('#field-length').hidden = sheet;
   $('#field-order').hidden = sheet;
   markSeg('opt-reps', S.sheetReps);
   markSeg('opt-guide', S.sheetGuide);
@@ -402,7 +399,6 @@ function renderLaunch() {
     b.hidden = b.dataset.v === 'draw' && !spell && !reverse;
   });
   $('#opt-input').classList.toggle('four', spell || reverse);
-  $$('#opt-order button').forEach(b => { b.disabled = S.mode === 'words' && b.dataset.v === 'smart'; });
 
   let count = pool.length;
   let unit = 'kana';
@@ -437,7 +433,7 @@ function renderLaunch() {
     const b = document.createElement('button');
     b.type = 'button';
     b.innerHTML = `<span>Weakest ${weak.length}</span><span class="jp">${weak.slice(0, 4).map(i => i.kana).join('')}</span>`;
-    b.addEventListener('click', () => startRun({ pool: weak, order: 'smart', mode: 'recall' }));
+    b.addEventListener('click', () => startRun({ pool: weak, order: 'shuffle', mode: 'recall', passes: drillPasses(weak) }));
     quick.appendChild(b);
   }
   const conf = topConfusions(1)[0];
@@ -445,7 +441,10 @@ function renderLaunch() {
     const b = document.createElement('button');
     b.type = 'button';
     b.innerHTML = `<span>Mix-up drill</span><span class="jp">${conf.pair.join(' ')}</span>`;
-    b.addEventListener('click', () => startRun({ pool: confusionPool(conf.pair), order: 'shuffle', mode: 'recall', length: 20 }));
+    b.addEventListener('click', () => {
+      const pool = confusionPool(conf.pair);
+      startRun({ pool, order: 'shuffle', mode: 'recall', passes: drillPasses(pool) });
+    });
     quick.appendChild(b);
   }
 }
@@ -456,7 +455,7 @@ function dockText(input) {
   if (S.mode === 'sheet') return [modeTag, `×${S.sheetReps}`, { fade: 'Fade', trace: 'Trace', blank: 'Blank' }[S.sheetGuide]].join(' · ');
   const inTag = S.mode === 'write' ? STAGES.find(x => x[0] === S.writeStage)?.[1] || 'Smart'
     : { type: 'Keys', pad: S.mode === 'spell' ? 'Kana pad' : 'Pad', choice: S.mode === 'reverse' ? 'Pick 4' : 'Pick', tiles: 'Tiles', board: 'Chart', rows: 'Rows', draw: 'Draw' }[input];
-  return [modeTag, inTag, S.timer ? `${S.timer}s` : '∞', S.length || '∞'].join(' · ');
+  return [modeTag, inTag, S.timer ? `${S.timer}s` : '∞'].join(' · ');
 }
 
 function renderDrill() {
@@ -583,13 +582,17 @@ const run = {
 };
 let runWriter = null;
 
+function drillPasses(deck) {
+  return Math.min(10, Math.ceil(20 / Math.max(1, deck.length)));
+}
+
 function startRun(over = {}) {
   const mode = over.mode || S.mode;
   const cfg = {
     pool: over.pool || (mode === 'spell' || mode === 'words' ? [] : currentPool()),
     mode,
-    order: over.order || (mode === 'words' && S.order === 'smart' ? 'shuffle' : S.order),
-    length: over.length ?? S.length,
+    order: over.order || S.order,
+    passes: over.passes ?? 1,
     timer: over.timer ?? S.timer,
     deck: over.deck || (mode === 'spell' ? currentSpellDeck() : mode === 'words' ? currentWordsDeck() : null),
     tag: over.tag || (S.spellScript === 'mix' ? S.spellTag : 'shown'),
@@ -620,7 +623,7 @@ function startRun(over = {}) {
   }
   let session;
   try {
-    session = mode === 'sheet' ? createSheet(cfg.pool, cfg) : createSession(cfg, { stats: mode === 'write' ? data.write : data.stats });
+    session = mode === 'sheet' ? createSheet(cfg.pool, cfg) : createSession(cfg);
   } catch (e) {
     toast('No words fit that selection yet. Add more rows.');
     return;
@@ -672,6 +675,7 @@ function inputTopic(mode, input) {
 function buildSegs() {
   const segs = $('#segs');
   const total = run.session.total;
+  segs.dataset.total = total;
   segs.innerHTML = '';
   segs.classList.toggle('bar', !total || total > 60);
   if (!total || total > 60) {
@@ -686,6 +690,7 @@ function updateSegs() {
   const total = run.session.total;
   const hist = run.session.history;
   const segs = $('#segs');
+  if (Number(segs.dataset.total) !== total) buildSegs();
   if (!total || total > 60) {
     const p = total ? (hist.length / total) * 100 : (hist.length % 20) * 5;
     segs.firstChild.style.setProperty('--p', `${p}%`);
@@ -1928,7 +1933,7 @@ function drillWrite(type) {
     .slice(0, 20);
   if (!pool.length) return;
   closeSheet();
-  startRun({ mode: 'write', pool, order: 'shuffle', length: 20, stage: 'recall' });
+  startRun({ mode: 'write', pool, order: 'shuffle', passes: drillPasses(pool), stage: 'recall' });
 }
 
 // ---- Results ---------------------------------------------------------------
@@ -2003,7 +2008,7 @@ function renderRunMistakes(hist, sum) {
 function drillType(type) {
   const deck = featureDeck(type);
   closeSheet();
-  startRun({ mode: 'spell', deck, order: 'shuffle', length: 20, tag: type === 'script' ? 'hidden' : 'shown', input: run.input && run.mode === 'spell' ? run.input : undefined });
+  startRun({ mode: 'spell', deck, order: 'shuffle', passes: drillPasses(deck), tag: type === 'script' ? 'hidden' : 'shown', input: run.input && run.mode === 'spell' ? run.input : undefined });
 }
 
 $('#save-misses').addEventListener('click', () => {
@@ -2023,10 +2028,10 @@ $('#drill-missed').addEventListener('click', () => {
   const ids = sum.missed.map(m => m.id);
   if (run.mode === 'words' || run.mode === 'spell') {
     const deck = run.session.deck.filter(c => ids.includes(c.id));
-    return startRun({ ...run.lastCfg, deck, length: Math.max(10, deck.length * 3), order: 'shuffle', input: run.input });
+    return startRun({ ...run.lastCfg, deck, passes: 1, order: 'shuffle', input: run.input });
   }
   const pool = ids.map(id => BY_ID.get(id)).filter(Boolean);
-  startRun({ ...run.lastCfg, pool, deck: null, length: Math.max(10, pool.length * 3), order: 'smart', input: run.input });
+  startRun({ ...run.lastCfg, pool, deck: null, passes: 1, order: 'shuffle', input: run.input });
 });
 $('#done').addEventListener('click', closeRun);
 
@@ -2228,11 +2233,13 @@ function openDetail(item) {
   }));
   body.querySelector('#d-row').addEventListener('click', () => {
     closeSheet();
-    startRun({ pool: ITEMS.filter(i => i.script === item.script && i.row === item.row), order: 'shuffle', mode: 'recall', length: 20 });
+    const pool = ITEMS.filter(i => i.script === item.script && i.row === item.row);
+    startRun({ pool, order: 'shuffle', mode: 'recall', passes: drillPasses(pool) });
   });
   body.querySelector('#d-look').addEventListener('click', () => {
     closeSheet();
-    startRun({ pool: [item, ...looks], order: 'shuffle', mode: 'recall', length: 20 });
+    const pool = [item, ...looks];
+    startRun({ pool, order: 'shuffle', mode: 'recall', passes: drillPasses(pool) });
   });
   openSheet();
 }
@@ -2490,7 +2497,10 @@ function renderStats() {
     row.className = 'mix';
     const [a, b] = c.pair.map(k => BY_KANA.get(k));
     row.innerHTML = `<span class="pair">${a.kana}${b.kana}<small>${esc(a.romaji)} / ${esc(b.romaji)}</small></span><span class="n">&times;${c.count}</span><button type="button">Drill</button>`;
-    row.querySelector('button').addEventListener('click', () => startRun({ pool: confusionPool(c.pair), order: 'shuffle', mode: 'recall', length: 20 }));
+    row.querySelector('button').addEventListener('click', () => {
+      const pool = confusionPool(c.pair);
+      startRun({ pool, order: 'shuffle', mode: 'recall', passes: drillPasses(pool) });
+    });
     mix.appendChild(row);
   }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPool, stepLength, LENGTH_MIN, LENGTH_MAX } from '../js/engine.js';
+import { buildPool } from '../js/engine.js';
 import { createSheet, sheetPages, traceCount, cellStage, lineResult } from '../js/sheet.js';
 
 const pool = buildPool({ h: new Set(['a', 'k']), k: new Set(['a']) });
@@ -39,19 +39,6 @@ test('sheet: a line is right only if every box is', () => {
   assert.equal(r.missed, 2);
   assert.deepEqual(r.types, ['order', 'shape']);
   assert.equal(lineResult([]).correct, false);
-});
-
-test('cards stepper: fine steps when short, round numbers when long', () => {
-  assert.equal(stepLength(1, -1), LENGTH_MIN);
-  assert.equal(stepLength(7, 1), 8);
-  assert.equal(stepLength(19, 1), 20);
-  assert.equal(stepLength(20, 1), 25);
-  assert.equal(stepLength(20, -1), 19);
-  assert.equal(stepLength(23, 1), 25);
-  assert.equal(stepLength(23, -1), 20);
-  assert.equal(stepLength(100, 1), 110);
-  assert.equal(stepLength(100, -1), 95);
-  assert.equal(stepLength(LENGTH_MAX, 1), LENGTH_MAX);
 });
 
 test('font default: records on the old gothic default move to textbook once', async () => {

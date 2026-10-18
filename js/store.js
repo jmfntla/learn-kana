@@ -9,10 +9,10 @@ export const DEFAULT_SETTINGS = {
   fontDefault: 'textbook', // the default face this record has been moved to (see migrate)
   mode: 'recall', // recall | reverse | words | spell | write
   input: 'auto', // auto | type | pad | choice
-  order: 'smart', // smart | shuffle | chart
-  timer: 5, // seconds per card, 0 = untimed
-  length: 30, // cards per run, 0 = endless
-  lengthOwn: 40, // the Cards number of your own, kept while a preset is picked
+  order: 'shuffle', // shuffle | chart
+  timer: 0, // seconds per card, 0 = untimed
+  timerOwn: 5, // the Seconds number of your own, kept while untimed
+  timerDefault: 'off', // the timer default this record has been moved to
   goal: 100, // cards per day
   speak: true,
   haptics: true,
@@ -57,8 +57,18 @@ const DEFAULT = () => ({
 // 2026-10-12, so records still on the old default (gothic) move to it. A
 // record that has been through this keeps whatever face it picks after.
 export function migrate(settings = {}) {
-  if (settings.fontDefault === 'textbook') return settings;
-  return { ...settings, font: !settings.font || settings.font === 'gothic' ? 'textbook' : settings.font, fontDefault: 'textbook' };
+  const { length, lengthOwn, ...next } = settings;
+  if (next.fontDefault !== 'textbook') {
+    next.font = !next.font || next.font === 'gothic' ? 'textbook' : next.font;
+    next.fontDefault = 'textbook';
+  }
+  // Once per record: runs became untimed by default.
+  if (next.timerDefault !== 'off') {
+    next.timer = 0;
+    next.timerDefault = 'off';
+  }
+  if (next.order === 'smart') next.order = 'shuffle';
+  return next;
 }
 
 let memory = null;

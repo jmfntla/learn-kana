@@ -191,11 +191,11 @@ export const TOPICS = {
     ],
   },
   levels: {
-    title: 'Smart order',
+    title: 'Levels',
     steps: [
       [row(`<span class="dlv l0"></span>`, ar, `<span class="dlv l1"></span>`, ar, `<span class="dlv l3"></span>`, ar, `<span class="dlv l5"></span>`), 'Fast right answers raise a kana\'s level'],
       [row(`<span class="dlv l5"></span>`, ar, bad('miss'), ar, `<span class="dlv l3"></span>`), 'A miss drops it two levels'],
-      [row(`<span class="dlv l0"></span><span class="dlv l0"></span>`, '<span class="dor">&gt;</span>', `<span class="dlv l5"></span>`), 'Smart order shows weak kana more often'],
+      [row(out('あ'), out('い'), bad('う'), ar, out('う')), 'Misses after the set'],
     ],
   },
 };
