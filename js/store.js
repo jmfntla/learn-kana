@@ -1,18 +1,20 @@
 // Everything persists in one localStorage record. Reads and writes are
 // guarded: private windows and blocked storage fall back to memory.
+import { ROW_META } from './data.js';
 const KEY = 'kuro.v1';
 
 export const DEFAULT_SETTINGS = {
   theme: 'system', // system | light | dark
   scripts: 'h', // which script the row picker drills: h | k | both
+  groups: ['gojuon'], // enabled row groups, shared by both scripts
   font: 'textbook', // gothic | mincho | textbook | round
   fontDefault: 'textbook', // the default face this record has been moved to (see migrate)
   mode: 'recall', // recall | reverse | words | spell | write
   input: 'auto', // auto | type | pad | choice
-  order: 'smart', // smart | shuffle | chart
-  timer: 5, // seconds per card, 0 = untimed
-  length: 30, // cards per run, 0 = endless
-  lengthOwn: 40, // the Cards number of your own, kept while a preset is picked
+  order: 'shuffle', // shuffle | chart
+  timer: 0, // seconds per card, 0 = untimed
+  timerOwn: 5, // the Seconds number of your own, kept while untimed
+  timerDefault: 'off', // the timer default this record has been moved to
   goal: 100, // cards per day
   speak: true,
   haptics: true,
@@ -56,9 +58,25 @@ const DEFAULT = () => ({
 // Once per record: the textbook face (Klee One) became the default on
 // 2026-10-12, so records still on the old default (gothic) move to it. A
 // record that has been through this keeps whatever face it picks after.
-export function migrate(settings = {}) {
-  if (settings.fontDefault === 'textbook') return settings;
-  return { ...settings, font: !settings.font || settings.font === 'gothic' ? 'textbook' : settings.font, fontDefault: 'textbook' };
+export function migrate(settings = {}, selection = {}) {
+  const { length, lengthOwn, ...next } = settings;
+  if (next.fontDefault !== 'textbook') {
+    next.font = !next.font || next.font === 'gothic' ? 'textbook' : next.font;
+    next.fontDefault = 'textbook';
+  }
+  // Once per record: runs became untimed by default.
+  if (next.timerDefault !== 'off') {
+    next.timer = 0;
+    next.timerDefault = 'off';
+  }
+  if (next.order === 'smart') next.order = 'shuffle';
+  // Records from before group toggles: turn on every group with a row picked.
+  if (!Array.isArray(next.groups)) {
+    const rows = [...(selection.h || []), ...(selection.k || [])];
+    const groups = [...new Set(rows.map(r => ROW_META.get(r)?.group).filter(Boolean))];
+    next.groups = groups.length ? groups : ['gojuon'];
+  }
+  return next;
 }
 
 let memory = null;
@@ -70,7 +88,7 @@ export function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      data = { ...data, ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings) } };
+      data = { ...data, ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings, parsed.selection) } };
     }
   } catch (e) {
     // storage unavailable; run from memory
@@ -132,7 +150,7 @@ export function importJson(text) {
   if (!parsed || typeof parsed !== 'object' || !parsed.stats || !parsed.settings) {
     throw new Error('That file is not a Kuro backup.');
   }
-  memory = { ...DEFAULT(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings) } };
+  memory = { ...DEFAULT(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...migrate(parsed.settings, parsed.selection) } };
   flush();
   return memory;
 }

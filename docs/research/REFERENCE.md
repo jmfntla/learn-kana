@@ -16,6 +16,6 @@ Source read: `index.html`, `script.js`, `style.css` from kana-sprint.craftmatrix
 * Phone input is the system keyboard only. Kuro adds the two-tap pad and pick mode.
 * No memory between sessions beyond "rows learned". Kuro keeps per-kana stats and schedules by them.
 * No idea which kana you confuse. Kuro records the kana you meant and offers pair drills.
-* Every kana is weighted equally. Kuro's smart order favours weak and slow items.
+* Every kana is weighted equally. Kuro covers the selected set, then repeats misses.
 * One typeface. Kuro shows four, since printed and handwritten kana differ (さ, き, ふ).
 * Data bug: `びょ` is entered as katakana `ビョ` in the hiragana BYA row. Kuro's tests check every item's code point range.

@@ -29,6 +29,10 @@ export function buildPool(selection) {
   return ITEMS.filter(i => selection[i.script] && selection[i.script].has(i.row));
 }
 
+export function poolFor(selection, groups, scripts) {
+  return buildPool(selection).filter(i => groups.includes(i.group) && scripts.includes(i.script));
+}
+
 // A reading as the prompt ("ji", or heard) means the usual kana: じ, not ぢ.
 // Kana with a usual twin are left to drills that show the kana itself.
 export function readingPool(pool) {
@@ -62,24 +66,6 @@ export function grade(prev, { correct, ms, timer = 0, now = Date.now() }) {
 
 export function mastery(stat) {
   return stat ? stat.box / MAX_BOX : 0;
-}
-
-export function weight(stat, now = Date.now()) {
-  if (!stat || !stat.seen) return 30;
-  const gap = (6 - stat.box) ** 2;
-  const idleHours = Math.min(24, (now - stat.last) / 3.6e6);
-  const slow = stat.ms > 2500 ? 4 : 0;
-  return gap + idleHours * 0.25 + slow + 1;
-}
-
-function weightedPick(list, weights, rng) {
-  const total = weights.reduce((a, b) => a + b, 0);
-  let r = rng() * total;
-  for (let i = 0; i < list.length; i += 1) {
-    r -= weights[i];
-    if (r <= 0) return list[i];
-  }
-  return list[list.length - 1];
 }
 
 // ---- Choices ---------------------------------------------------------------
@@ -131,55 +117,52 @@ export function wordsFor(pool) {
 
 // ---- Session ---------------------------------------------------------------
 
-export function createSession(cfg, { stats = {}, rng = Math.random, now = () => Date.now() } = {}) {
-  const { pool = [], mode = 'recall', order = 'smart', length = 30 } = cfg;
+export function createSession(cfg, { rng = Math.random } = {}) {
+  const { pool = [], mode = 'recall', order = 'shuffle' } = cfg;
+  const passes = Math.min(10, Math.max(1, Math.floor(Number(cfg.passes)) || 1));
   const isWords = mode === 'words';
   // A prepared deck (spell words, a misses re-run) skips pool building.
   const deck = cfg.deck ? [...cfg.deck]
     : isWords ? wordsFor(pool).words.map(([kana, romaji, gloss]) => ({ id: `w:${kana}`, kana, romaji, gloss, word: true }))
-      : pool;
+      : [...pool];
   if (!deck.length) throw new Error('empty pool');
 
   let cycle = [];
-  const recent = [];
-  const retry = []; // { card, due } misses come back a few cards later
+  let pass = 0;
+  let last = null;
+  const retry = [];
   const history = [];
   let index = 0;
-
-  function fromCycle() {
-    if (!cycle.length) cycle = order === 'chart' ? [...deck] : shuffle(deck, rng);
-    let card = cycle.shift();
-    if (deck.length > 2 && recent.includes(card.id) && cycle.length) {
-      cycle.push(card);
-      card = cycle.shift();
-    }
-    return card;
-  }
-
-  function smart() {
-    const span = Math.min(3, deck.length - 1);
-    const avoid = new Set(recent.slice(-span));
-    const cands = deck.filter(c => !avoid.has(c.id));
-    const list = cands.length ? cands : deck;
-    return weightedPick(list, list.map(c => weight(stats[c.id], now())), rng);
-  }
+  let total = deck.length * passes;
 
   function next() {
-    if (length && index >= length) return null;
-    const due = retry.findIndex(r => r.due <= index);
     let card;
-    if (due >= 0) card = retry.splice(due, 1)[0].card;
-    else card = order === 'smart' && !isWords ? smart() : fromCycle();
-    recent.push(card.id);
-    if (recent.length > 6) recent.shift();
+    if (!cycle.length && pass < passes) {
+      cycle = order === 'chart' ? [...deck] : shuffle(deck, rng);
+      pass += 1;
+      if (order !== 'chart' && cycle[0].id === last) {
+        const other = cycle.findIndex(c => c.id !== last);
+        if (other > 0) [cycle[0], cycle[other]] = [cycle[other], cycle[0]];
+      }
+    }
+    if (cycle.length) card = cycle.shift();
+    else {
+      if (!retry.length) return null;
+      // Draw repeats at random, avoiding the last card when possible.
+      const choices = retry.map((c, i) => i).filter(i => retry[i].id !== last);
+      const i = choices.length ? choices[Math.floor(rng() * choices.length)] : 0;
+      card = retry.splice(i, 1)[0];
+    }
+    last = card.id;
     index += 1;
     return card;
   }
 
   function record(card, result) {
     history.push({ id: card.id, kana: card.kana, romaji: card.romaji, ...result });
-    if (!result.correct && !retry.some(r => r.card.id === card.id) && deck.length > 1) {
-      retry.push({ card, due: index + 3 + Math.floor(rng() * 3) });
+    if (!result.correct) {
+      retry.push(card);
+      total += 1;
     }
   }
 
@@ -190,7 +173,7 @@ export function createSession(cfg, { stats = {}, rng = Math.random, now = () => 
     record,
     history,
     get index() { return index; },
-    get total() { return length || 0; },
+    get total() { return total; },
   };
 }
 
@@ -246,20 +229,4 @@ export function writeAccepts(item, prompt) {
 // Writing time scaled to a two-second card: more strokes, more time.
 export function writeMs(ms, strokes) {
   return Math.round((ms * 2500) / (1500 + 900 * strokes));
-}
-
-// ---- Run length --------------------------------------------------------------
-// The Cards presets, and the stepper for a number of your own: fine steps
-// for short runs, coarser ones as the run gets long.
-
-export const LENGTHS = [20, 30, 50, 100, 0];
-export const LENGTH_MIN = 1;
-export const LENGTH_MAX = 500;
-
-export function stepLength(n, dir) {
-  const v = Math.round(Number(n)) || 0;
-  const step = dir > 0 ? (v < 20 ? 1 : v < 100 ? 5 : 10) : (v <= 20 ? 1 : v <= 100 ? 5 : 10);
-  // Coarse steps land on round numbers: 23 goes up to 25, down to 20.
-  const next = dir > 0 ? Math.floor(v / step) * step + step : Math.ceil(v / step) * step - step;
-  return Math.min(LENGTH_MAX, Math.max(LENGTH_MIN, next));
 }
