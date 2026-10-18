@@ -52,11 +52,11 @@ Plus 120 words (hiragana natives and katakana loanwords) for reading practice.
 | Write | romaji, sound, or the other script's kana (Twin) | Writing box (see 4d) |
 | Worksheet | the model kana at the start of each line | Writing box, a row at a time (see 4e) |
 
-Run options: seconds per card (off, 2, 3, 5, 8), cards per run (20, 30, 50, 100, endless, or your own number), order (Smart, Shuffle, Chart).
+Run options: seconds per card (off by default, or your own number), order (Chart, Random). Each run covers the selected deck once; misses follow after the set.
 
 **Kana picker**: Read, Find, Write and Worksheet share the row picker. Group chips toggle any combination of Base, Dakuten, Yoon, Yoon dakuten, Loanword, Loanword rare and Obsolete, with Base enabled by default. The combination persists across scripts; unavailable groups are ignored for that script. Enabled groups show their rows in inventory order under group labels, separately for each active script. Rows toggle individually; All and None affect every enabled group's rows. Enabling a group selects all its rows for each active script with none selected in that group. Disabling a group keeps its row selections but hides and excludes them from drills, counts and chip fractions. Weakest drills use only the current pool.
 
-**Cards, your own number**: a sixth key after the presets (drawn `+`). Picking it shows the number and a `−` / `+` stepper under the presets, no phone keyboard needed. Steps of 1 up to 20, 5 up to 100, 10 beyond, landing on round numbers; holding a key keeps stepping, faster the longer it is held. Range 1 to 500. The number is kept (`lengthOwn`) while a preset is picked. Applies to Read, Find, Words, Spell and Write.
+**Seconds, your own number**: a key beside infinity (drawn `+`). Picking it shows the number and a `−` / `+` stepper below, no phone keyboard needed. Steps of 1, range 1 to 60; holding a key keeps stepping, faster the longer it is held. The number is kept (`timerOwn`, default 5) while infinity is picked. Existing records move to untimed once. Applies to Read, Find, Words, Spell and Write.
 
 **Show the answer**: Space on a keyboard, or the eye in the run's top bar (phones have no Space key, and the key hints are hidden there). Either one gives up the card: it counts as a miss and the answer shows. In a writing box (Write, and Draw in Find and Spell) the model then draws itself once in grey and stays to trace over freely: nothing is checked, a dot marks where the next stroke starts, Undo and Clear work, and the OK key reads **Next**. Next, Enter or Space moves on; nothing advances by itself.
 
@@ -153,7 +153,7 @@ Write the kana by hand, one practice-paper box per kana (きゃ is two boxes). S
 | Stroke order | Strict, Shape only | Strict |
 | Shape check | Loose, Normal, Tight | Normal |
 
-Rows, seconds, cards and order work as in Read and Find. Seconds stretch with the stroke count.
+Rows, seconds and order work as in Read and Find. Every selected kana appears once, then misses repeat until correct. Seconds stretch with the stroke count.
 
 | Stage | Box shows | Checked |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Practice paper on screen: every kana of the picked rows, one line each, written 
 * A missed box keeps the ink in seal red with its mistake chips, the model replays, and Next goes on to the next box. Misses do not come back: the line already repeats the kana.
 * The eye on a blank box turns it into a traced one; it counts as a miss.
 * Each line is one card: right only if every box is. It grades the kana's writing level once; a sheet with every box traced lifts it to level 1 at most.
-* No timer, no Cards or Order: the sheet covers its rows once. Tap a line's model kana to hear it.
+* No timer or Order: the sheet covers its rows once. Tap a line's model kana to hear it.
 
 ## 5. Scheduling
 
@@ -213,7 +213,7 @@ Leitner boxes 0-5 per item.
 | Correct but slow | holds (min 1) |
 | Miss or timeout | -2 |
 
-Smart order samples by weight `(6 - box)^2 + idle hours / 4 + slow bonus`, unseen items weigh most, the last 3 cards are excluded. Any miss comes back 3-5 cards later once.
+Chart order walks the deck once in chart order; Random shuffles it once. Words and Spell cover their entire prepared decks too. Each miss, including a timeout, adds a repeat to the total. Repeats follow the whole original set in random order; a repeat missed again is queued again until correct. Consecutive duplicates are avoided when another repeat is available. Focused drills may use up to 10 passes, each shuffled, targeting roughly 20 cards; misses still follow all passes. Misses re-runs cover only the missed deck once. Progress shows the current card and the growing total. Stored Smart order moves to Random.
 
 ## 6. Quality-of-life features
 

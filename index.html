@@ -183,26 +183,19 @@
         <div class="field" id="field-timer">
           <span class="lbl">Seconds</span>
           <div class="seg seg-num" id="opt-timer">
-            <button type="button" data-v="0">&infin;</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button>
+            <button type="button" data-v="0">&infin;</button><button type="button" data-v="own" class="own" id="timer-own" aria-label="Your own number"><i class="plus" aria-hidden="true"></i></button>
           </div>
-        </div>
-        <div class="field" id="field-length">
-          <span class="lbl">Cards</span>
-          <div class="seg seg-num" id="opt-length">
-            <button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="50">50</button><button type="button" data-v="100">100</button><button type="button" data-v="0">&infin;</button><button type="button" data-v="own" class="own" id="len-own" aria-label="Your own number"><i class="plus" aria-hidden="true"></i></button>
-          </div>
-          <div class="stepper" id="len-step" hidden>
+          <div class="stepper" id="timer-step" hidden>
             <button type="button" class="pk" data-step="-1" aria-label="Fewer">&minus;</button>
-            <output id="len-n" aria-live="polite">40</output>
+            <output id="timer-n" aria-live="polite">5</output>
             <button type="button" class="pk" data-step="1" aria-label="More">+</button>
           </div>
         </div>
         <div class="field" id="field-order">
           <span class="lbl">Order</span>
           <div class="seg" id="opt-order">
-            <button type="button" data-v="smart">Smart</button>
-            <button type="button" data-v="shuffle">Shuffle</button>
             <button type="button" data-v="chart">Chart</button>
+            <button type="button" data-v="shuffle">Random</button>
           </div>
         </div>
 
