@@ -41,7 +41,7 @@ export const TOPICS = {
     steps: [
       [row(out('き'), ar, ro('ki')), 'Give the romaji'],
       [row(ro('shi'), '<span class="dor">or</span>', ro('si')), 'Hepburn and common spellings both count'],
-      [row(out('き'), `<span class="dseal"></span>`, ro('ki')), 'Misses come back soon'],
+      [row(out('き'), `<span class="dseal"></span>`, ro('ki')), 'Misses come back after the set'],
     ],
   },
   reverse: {
