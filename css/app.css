@@ -313,7 +313,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 /* ---- Run -------------------------------------------------------------- */
 .run, .result {
   position: fixed; inset: 0; z-index: 40; background: var(--bg); background-image: var(--sheen);
-  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-columns: minmax(0, 1fr);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .run-top { display: flex; align-items: center; gap: 14px; padding: 14px var(--gutter) 10px; max-width: 900px; width: 100%; margin: 0 auto; }
@@ -362,7 +362,7 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 2px 5px; border: 1px s
 .usual i { font-style: normal; font-family: var(--mono); font-weight: 400; font-size: 13px; color: var(--muted); margin: 0 6px; }
 .gloss { min-height: 20px; font-size: 14px; color: var(--muted); }
 
-.input-zone { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) 10px; display: grid; }
+.input-zone { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) 10px; display: grid; grid-template-columns: minmax(0, 1fr); }
 .typebox { display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
 .typebox:focus-within { border-color: var(--ink); }
 .typebox input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--mono); font-size: 22px; padding: 10px 0; letter-spacing: .02em; }
